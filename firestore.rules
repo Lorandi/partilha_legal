@@ -1,0 +1,64 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function autenticado() {
+      return request.auth != null;
+    }
+
+    // Documento resultante do perfil: exatamente uid, nome, email e lastLoginAt, todos string.
+    function perfilTemFormatoValido(uid) {
+      return request.resource.data.keys()
+          .hasAll(['uid', 'nome', 'email', 'lastLoginAt'])
+        && request.resource.data.keys()
+          .hasOnly(['uid', 'nome', 'email', 'lastLoginAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.uid is string
+        && request.resource.data.nome is string
+        && request.resource.data.email is string
+        && request.resource.data.lastLoginAt is string;
+    }
+
+    // Perfil mínimo do usuário.
+    match /users/{uid} {
+      allow read: if autenticado() && request.auth.uid == uid;
+
+      allow create: if autenticado()
+        && request.auth.uid == uid
+        && perfilTemFormatoValido(uid);
+
+      // O documento resultante deve continuar completo e o uid existente não pode ser trocado.
+      allow update: if autenticado()
+        && request.auth.uid == uid
+        && perfilTemFormatoValido(uid)
+        && (!('uid' in resource.data) || resource.data.uid == uid);
+
+      allow delete: if false;
+    }
+
+    // Inventários: acesso restrito ao proprietário (campo userId).
+    match /espolios/{docId} {
+      allow read: if autenticado() && request.auth.uid == resource.data.userId;
+
+      allow create: if autenticado() && request.auth.uid == request.resource.data.userId;
+
+      // O proprietário atual atualiza; userId deve continuar sendo o do usuário autenticado.
+      allow update: if autenticado()
+        && request.auth.uid == resource.data.userId
+        && request.auth.uid == request.resource.data.userId;
+
+      allow delete: if autenticado() && request.auth.uid == resource.data.userId;
+    }
+
+    // Parâmetros de ITCMD: leitura pública, nenhuma escrita pelo cliente.
+    match /itcmd_parametros/{uf} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Qualquer caminho não declarado é negado.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,66 @@
+# See https://docs.github.com/get-started/getting-started-with-git/ignoring-files for more about ignoring files.
+
+# Git worktrees
+.worktrees/
+
+# Compiled output
+/dist
+/tmp
+/out-tsc
+/bazel-out
+
+# Node
+/node_modules
+npm-debug.log
+yarn-error.log
+.env
+.env.*
+!.env.example
+
+# Cloud Functions
+functions/node_modules/
+functions/lib/
+
+# IDEs and editors
+.idea/
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+
+# Visual Studio Code
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+!.vscode/mcp.json
+.history/*
+
+# Miscellaneous
+/.angular/cache
+.firebase/
+firebase-debug.log
+.sass-cache/
+/connect.lock
+/coverage
+/libpeerconnection.log
+testem.log
+/typings
+__screenshots__/
+.superpowers/
+.codex-skills/
+.claude/settings.local.json
+docs/superpowers/specs/
+docs/superpowers/plans/
+docs/backlog/
+# System files
+.DS_Store
+Thumbs.db
+
+# Local application configuration
+src/environments/*.local.ts
+src/environments/environment.ts
+src/environments/environment.prod.ts

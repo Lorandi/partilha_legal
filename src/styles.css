@@ -1,0 +1,20 @@
+/* You can add global styles to this file, and also import other style files */
+
+html {
+  font-size: 125%;
+}
+
+@page {
+  margin: 1.5cm;
+}
+
+@media print {
+  .pagina { display: none !important; }
+  .print-only { display: block !important; }
+}
+
+input.input-limit-error,
+input.currency-limit-error {
+  border-color: #b42318;
+  box-shadow: 0 0 0 1px rgba(180, 35, 24, 0.2);
+}

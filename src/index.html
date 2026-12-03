@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Partilha Legal</title>
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    // SPA redirect restore for GitHub Pages
+    // Priority: sessionStorage (new) > ?p= query param (legacy fallback)
+    (function () {
+      function isSafePath(value) {
+        return value &&
+          value.charAt(0) === '/' &&
+          value.charAt(1) !== '/' &&
+          value.indexOf('\\') === -1 &&
+          value.indexOf('\n') === -1 &&
+          value.indexOf('\r') === -1;
+      }
+
+      function restorePath(value) {
+        if (isSafePath(value)) {
+          window.history.replaceState(null, '', value);
+          return true;
+        }
+        return false;
+      }
+
+      var stored = null;
+      try {
+        stored = sessionStorage.getItem('spa-redirect');
+        if (stored) {
+          sessionStorage.removeItem('spa-redirect');
+        }
+      } catch (error) {
+        stored = null;
+      }
+
+      if (stored) {
+        if (restorePath(stored)) {
+          return;
+        }
+      }
+      var params = new URLSearchParams(window.location.search);
+      var p = params.get('p');
+      if (p) {
+        var h = params.get('h') || '';
+        restorePath(p + h);
+      }
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+</head>
+<body>
+  <app-root></app-root>
+</body>
+</html>
