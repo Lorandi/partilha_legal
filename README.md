@@ -4,6 +4,7 @@ Aplicação web para organizar informações de inventário e apoiar a simulaç�
 
 ## Funcionalidades
 
+- página pública de apresentação na rota `/`, com acesso a `/entrar`; usuários autenticados são encaminhados ao inventário;
 - autenticação com Google ou e-mail e senha;
 - recuperação de senha;
 - criação, edição e exclusão de inventários;
@@ -11,6 +12,10 @@ Aplicação web para organizar informações de inventário e apoiar a simulaç�
 - cadastro de herdeiros e vínculos de representação;
 - cadastro de bens, dívidas e colações;
 - registro de disposições testamentárias;
+- apuração de quotas, com a meação separada da herança;
+- sugestão editável e divisão manual de bens;
+- estimativa de ITCMD por herdeiro, a partir de parâmetros versionados no código;
+- relatório configurável gerado pela impressão do navegador;
 - persistência dos dados por usuário no Cloud Firestore.
 
 ## Tecnologias
@@ -96,6 +101,7 @@ src/app/
 ├── application/     # Estado e casos de uso da aplicação
 ├── domain/          # Entidades e regras de negócio
 ├── home/            # Autenticação e lista de inventários
+├── landing/         # Apresentação pública
 ├── infrastructure/  # Firebase e persistência
 ├── inventario/      # Formulários e fluxo do inventário
 └── shared/          # Componentes, diretivas e validações compartilhadas

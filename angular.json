@@ -7,7 +7,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "heranca-app": {
+    "partilha-legal": {
       "projectType": "application",
       "schematics": {},
       "root": "",
@@ -61,10 +61,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "heranca-app:build:production"
+              "buildTarget": "partilha-legal:build:production"
             },
             "development": {
-              "buildTarget": "heranca-app:build:development"
+              "buildTarget": "partilha-legal:build:development"
             }
           },
           "defaultConfiguration": "development"

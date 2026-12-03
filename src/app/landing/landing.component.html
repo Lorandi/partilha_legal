@@ -1,0 +1,76 @@
+<div class="landing">
+  <header class="landing-topo">
+    <div class="landing-marca">
+      <img class="landing-marca-simbolo" src="assets/partilha-legal-mark.svg" alt="" width="32" height="32">
+      <span class="landing-marca-nome">Partilha Legal</span>
+    </div>
+    <a class="btn btn-secundario" routerLink="/entrar">Entrar</a>
+  </header>
+
+  <main class="landing-principal">
+    <section class="landing-hero" aria-labelledby="titulo-principal">
+      <h1 id="titulo-principal" class="landing-titulo">Partilha Legal</h1>
+      <p class="landing-descricao">{{ descricao }}</p>
+      <p class="landing-apoio">
+        Organize os dados de um inventário, acompanhe a apuração das quotas e prepare uma simulação
+        de divisão dos bens para conferência.
+      </p>
+      <a class="btn btn-primario" routerLink="/entrar">Entrar</a>
+    </section>
+
+    <section class="landing-secao" aria-labelledby="titulo-recursos">
+      <h2 id="titulo-recursos" class="landing-secao-titulo">O que você pode organizar</h2>
+      <ul class="landing-cartoes">
+        <li class="landing-cartao">
+          <h3>Dados do inventário</h3>
+          <p>Registre herdeiros, bens, dívidas, colações e disposições testamentárias.</p>
+        </li>
+        <li class="landing-cartao">
+          <h3>Quotas</h3>
+          <p>Acompanhe a apuração das quotas, com a meação separada da herança.</p>
+        </li>
+        <li class="landing-cartao">
+          <h3>Divisão dos bens</h3>
+          <p>Use uma sugestão editável ou distribua os bens manualmente, com saldos e tornas à vista.</p>
+        </li>
+        <li class="landing-cartao">
+          <h3>ITCMD e relatório</h3>
+          <p>Consulte uma estimativa de ITCMD por herdeiro e gere um relatório para impressão.</p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="landing-secao" aria-labelledby="titulo-funcionamento">
+      <h2 id="titulo-funcionamento" class="landing-secao-titulo">Como funciona</h2>
+      <ol class="landing-passos">
+        <li>Cadastre os dados do inventário.</li>
+        <li>Revise as quotas apuradas.</li>
+        <li>Organize a divisão dos bens.</li>
+        <li>Confira as estimativas e o relatório.</li>
+      </ol>
+    </section>
+
+    <section class="landing-secao landing-limites" aria-labelledby="titulo-limites">
+      <h2 id="titulo-limites" class="landing-secao-titulo">Limites da simulação</h2>
+      <p>
+        O Partilha Legal é uma ferramenta de apoio à organização e à simulação patrimonial. Os resultados
+        dependem dos dados informados, das hipóteses implementadas e dos parâmetros de referência
+        disponíveis.
+      </p>
+      <p>
+        A simulação não substitui análise jurídica, fiscal ou documental do caso concreto. A estimativa de
+        ITCMD é informativa e deve ser conferida na legislação estadual vigente. Confira as informações e os
+        resultados com profissional habilitado.
+      </p>
+    </section>
+
+    <section class="landing-final" aria-labelledby="titulo-final">
+      <h2 id="titulo-final" class="landing-secao-titulo">Pronto para começar?</h2>
+      <a class="btn btn-primario" routerLink="/entrar">Entrar</a>
+    </section>
+  </main>
+
+  <footer class="landing-rodape">
+    <span>Partilha Legal</span>
+  </footer>
+</div>
