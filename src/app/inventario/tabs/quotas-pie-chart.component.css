@@ -1,0 +1,135 @@
+.pizza-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  padding: 8px 0 4px;
+}
+
+.pizza-svg-area {
+  position: relative;
+}
+
+.pizza-segmento {
+  transition: opacity 0.15s, filter 0.15s;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pizza-segmento {
+    cursor: help;
+  }
+
+  .pizza-segmento:hover,
+  .pizza-segmento.pizza-segmento-ativo {
+    opacity: 0.88;
+    filter: brightness(1.12);
+  }
+}
+
+.pizza-label {
+  font-size: 8.5px;
+  font-weight: 700;
+  fill: #fff;
+  stroke: rgba(0, 0, 0, 0.35);
+  stroke-width: 2.5;
+  paint-order: stroke fill;
+  pointer-events: none;
+}
+
+.pizza-tooltip {
+  position: absolute;
+  background: #1e2a4a;
+  color: #fff;
+  border-radius: 8px;
+  padding: 9px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  pointer-events: none;
+  z-index: 20;
+  min-width: 170px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+  white-space: nowrap;
+}
+
+.pizza-tt-nome {
+  font-size: 0.825rem;
+  font-weight: 600;
+}
+
+.pizza-tt-pct {
+  font-size: 0.875rem;
+  color: #b8954a;
+  font-weight: 700;
+}
+
+.pizza-tt-valor {
+  font-size: 0.775rem;
+  color: #9ca3af;
+}
+
+.pizza-legenda-sep {
+  width: 100%;
+  border: none;
+  border-top: 1px solid rgba(30, 42, 74, 0.12);
+  margin: 16px 0 12px;
+}
+
+.pizza-legenda {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 20px;
+  width: 100%;
+}
+
+.pizza-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.8rem;
+  min-width: 0;
+}
+
+.pizza-cor {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.pizza-nome {
+  color: #374151;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pizza-item {
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 4px;
+    transition: background-color 0.12s;
+  }
+
+  .pizza-item:hover {
+    background-color: rgba(37, 99, 235, 0.08);
+  }
+
+  .pizza-item.pizza-item-ativo {
+    background-color: rgba(37, 99, 235, 0.12);
+  }
+
+  .pizza-item.pizza-item-ativo .pizza-nome {
+    font-weight: 600;
+  }
+}
+
+@media (max-width: 480px) {
+  .pizza-legenda {
+    grid-template-columns: 1fr;
+  }
+}

@@ -334,6 +334,42 @@
   cursor: not-allowed;
 }
 
+.modal-atribuicao { max-width: 480px; }
+
+.atribuicao-modal-bem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+
+.atribuicao-modal-bem-nome {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #1a1a1a;
+}
+
+.atribuicao-modal-bem-tipo {
+  font-size: 0.775rem;
+  color: #6b7280;
+}
+
+.atribuicao-modal-disponivel {
+  font-size: 0.775rem;
+  font-weight: 600;
+  color: #b45309;
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  border-radius: 4px;
+  padding: 1px 6px;
+  align-self: flex-start;
+  margin-top: 4px;
+}
+
 .atribuicao-modal-campo {
   display: flex;
   flex-direction: column;

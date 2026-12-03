@@ -78,6 +78,37 @@
         />
       }
 
+      @if (abaAtiva === 'quotas') {
+        <app-quotas-tab
+          [espolio]="espolio"
+          [resultado]="resultado"
+          (ajustarTooltipResumo)="ajustarTooltipResumo($event)"
+          (resetTooltipResumo)="resetTooltipResumo($event)"
+        />
+      }
+
+      @if (abaAtiva === 'divisao') {
+        <app-divisao-tab
+          [espolio]="espolio"
+          [resultado]="resultado"
+          [helpers]="divisaoTabHelpers"
+          [entidades]="entidadesDivisao"
+          [draggedBemId]="draggedBemId"
+          [dropTargetId]="dropTargetId"
+          [dividasZonaId]="DIVIDAS_ZONA_ID"
+          (sugerirDivisao)="sugerirDivisao()"
+          (resetarDivisao)="resetarDivisao()"
+          (dragStart)="onDragStart($event.event, $event.payload)"
+          (dragEnd)="onDragEnd()"
+          (dragOver)="onDragOver($event.event, $event.targetId)"
+          (dragLeave)="onDragLeave($event.event, $event.targetId)"
+          (dropHerdeiro)="onDropHerdeiro($event.event, $event.herdeiroId)"
+          (abrirAtribuicaoPorClique)="abrirModalAtribuicaoPorClique($event)"
+          (removerItem)="removerItemHerdeiro($event.bemId, $event.herdeiroId, $event.naturezaConjuge)"
+          (editarAtribuicao)="abrirEdicaoAtribuicao($event.bemId, $event.entidadeId, $event.percentual)"
+        />
+      }
+
     </main>
 
   </div>
@@ -90,6 +121,81 @@
       (confirmar)="confirmarExclusao()"
       (cancelar)="cancelarExclusao()"
     />
+  }
+
+  <!-- Modal de atribuição de bem -->
+  @if (pendingAtribuicao) {
+    <div class="overlay" (click)="$event.target === $event.currentTarget && cancelarAtribuicao()">
+      <div class="modal modal-atribuicao" role="dialog" aria-modal="true" aria-labelledby="modal-atribuicao-titulo">
+        <h2 id="modal-atribuicao-titulo" class="modal-titulo">{{ pendingAtribuicao.isEditing ? 'Editar atribuição' : 'Atribuir bem' }}</h2>
+
+        @let bem = divisaoTabHelpers.getBemPorId(pendingAtribuicao.bemId);
+        @if (bem) {
+          <div class="atribuicao-modal-bem">
+            <span class="atribuicao-modal-bem-nome">{{ bem.descricao }}</span>
+            <span class="atribuicao-modal-bem-tipo">{{ bem.tipo }} &middot; {{ bem.natureza === 'comum' ? 'Comum' : 'Particular' }}</span>
+            <span class="atribuicao-modal-disponivel">Dispon&iacute;vel: {{ pendingAtribuicao.maxPercentual | number:'1.6-6' }}% &mdash; {{ bem.valor * pendingAtribuicao.maxPercentual / 100 | currency:'BRL':'symbol':'1.2-2' }}</span>
+          </div>
+        }
+
+        <div class="atribuicao-modal-campo">
+          <label class="modal-label" for="atribuicao-destinatario">Destinat&aacute;rio</label>
+          <select
+            id="atribuicao-destinatario"
+            class="modal-input"
+            [ngModel]="pendingAtribuicao.entidadeId ?? ''"
+            (ngModelChange)="onDestinatarioChange($event)"
+          >
+            <option value="" disabled>Selecione o destinat&aacute;rio</option>
+            @for (ent of entidadesDivisao; track ent.entidadeId) {
+              <option [value]="ent.entidadeId">{{ ent.rotuloExibicao }}</option>
+            }
+            @if (resultado && resultado.totalDividas > 0) {
+              <option [value]="DIVIDAS_ZONA_ID">D&iacute;vidas do esp&oacute;lio</option>
+            }
+          </select>
+        </div>
+
+        <div class="atribuicao-modal-linha">
+          <div class="atribuicao-modal-campo">
+            <label class="modal-label" for="atribuicao-percentual">Percentual (%)</label>
+            <input
+              id="atribuicao-percentual"
+              type="number"
+              class="modal-input"
+              [(ngModel)]="percentualInput"
+              (ngModelChange)="onPercentualChange()"
+              [min]="0.00001"
+              [max]="pendingAtribuicao.maxPercentual"
+              step="0.00001"
+            />
+          </div>
+          <div class="atribuicao-modal-campo">
+            <label class="modal-label" for="atribuicao-valor">Valor (R$)</label>
+            <input
+              id="atribuicao-valor"
+              type="text"
+              appBrlCurrencyInput
+              class="modal-input"
+              min="0.01" max="999999999.99"
+              [(ngModel)]="valorInput"
+              (ngModelChange)="onValorChange()"
+            />
+          </div>
+        </div>
+
+        <div class="modal-acoes">
+          <button
+            class="btn-confirmar"
+            (click)="confirmarAtribuicao()"
+            [disabled]="!pendingAtribuicao.herdeiroId || percentualInput <= 0 || percentualInput > pendingAtribuicao.maxPercentual || valorInputInvalido"
+          >
+            Confirmar
+          </button>
+          <button class="btn-cancelar-modal" (click)="cancelarAtribuicao()">Cancelar</button>
+        </div>
+      </div>
+    </div>
   }
 
   <!-- Modal Testamento -->

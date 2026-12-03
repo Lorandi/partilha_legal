@@ -1,0 +1,56 @@
+<div class="pizza-wrapper">
+  <div class="pizza-svg-area">
+    <svg viewBox="0 0 200 200" width="200" height="200">
+      <!-- segmentos -->
+      @for (f of fatias; track f.id) {
+        <path
+          [attr.d]="f.path"
+          [attr.fill]="f.cor"
+          class="pizza-segmento"
+          [class.pizza-segmento-ativo]="isActive(f)"
+          (mouseenter)="onSegmentEnter($event, f)"
+          (mousemove)="onSegmentMove($event)"
+          (mouseleave)="onSegmentLeave()">
+        </path>
+      }
+      <!-- labels (segunda passagem para ficarem sobre os segmentos) -->
+      @for (f of fatias; track f.id) {
+        @if (f.showLabel) {
+          <text
+            [attr.x]="f.labelX"
+            [attr.y]="f.labelY"
+            class="pizza-label"
+            text-anchor="middle">
+            {{ f.pct | number:'1.2-2' }}%
+          </text>
+        }
+      }
+    </svg>
+
+    @if (tooltipData) {
+      <div class="pizza-tooltip" [style.top.px]="tooltipY" [style.left.px]="tooltipX">
+        <span class="pizza-tt-nome">{{ tooltipData.nome }}</span>
+        <span class="pizza-tt-pct">{{ tooltipData.pct | number:'1.6-6' }}%</span>
+        <span class="pizza-tt-valor">Partilha: {{ tooltipData.valorPartilha | currency:'BRL':'symbol':'1.2-2' }}</span>
+        @if (shouldShowValorFinal(tooltipData)) {
+          <span class="pizza-tt-valor">Total final: {{ tooltipData.valorFinal | currency:'BRL':'symbol':'1.2-2' }}</span>
+        }
+      </div>
+    }
+  </div>
+
+  <hr class="pizza-legenda-sep">
+
+  <ul class="pizza-legenda">
+    @for (f of fatias; track f.id) {
+      <li
+        class="pizza-item"
+        [class.pizza-item-ativo]="isActive(f)"
+        (mouseenter)="onLegendEnter(f)"
+        (mouseleave)="onLegendLeave()">
+        <span class="pizza-cor" [style.background]="f.cor"></span>
+        <span class="pizza-nome">{{ f.nome }}</span>
+      </li>
+    }
+  </ul>
+</div>

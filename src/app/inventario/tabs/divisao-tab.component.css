@@ -1,0 +1,373 @@
+.divisao-secao {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.divisao-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.divisao-topo-acoes {
+  display: flex;
+  gap: 8px;
+}
+
+.divisao-titulo {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1a1a1a;
+  margin: 0;
+}
+
+.btn-sugerir {
+  background-color: #2563eb;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 18px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-sugerir:hover { background-color: #1d4ed8; }
+
+.divisao-colunas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+@media (max-width: 900px) {
+  .divisao-colunas {
+    grid-template-columns: 1fr;
+  }
+}
+
+.coluna-disponivel {
+  background: #fff;
+  border: 2px dashed #d1d5db;
+  border-radius: 10px;
+  padding: 16px;
+  min-height: 200px;
+  transition: border-color 0.15s, background 0.15s;
+  position: sticky;
+  top: 16px;
+}
+
+.coluna-titulo {
+  font-size: 0.775rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #6b7280;
+  margin: 0 0 12px;
+}
+
+.lista-bens-drag,
+.coluna-herdeiros,
+.zona-drop-area {
+  display: flex;
+  flex-direction: column;
+}
+
+.lista-bens-drag,
+.coluna-herdeiros {
+  gap: 8px;
+}
+
+.coluna-herdeiros {
+  gap: 16px;
+}
+
+.divisao-vazio,
+.zona-vazio {
+  font-size: 0.85rem;
+  color: #9ca3af;
+  text-align: center;
+  padding: 20px 0;
+  margin: 0;
+}
+
+.bem-drag {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  padding: 10px 14px;
+  cursor: grab;
+  user-select: none;
+  transition: opacity 0.15s, box-shadow 0.15s;
+}
+
+.bem-drag:hover {
+  border-color: #9ca3af;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.07);
+}
+
+.bem-drag.arrastando {
+  opacity: 0.4;
+}
+
+.bem-drag-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bem-drag-nome {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #1a1a1a;
+}
+
+.bem-drag-tipo {
+  font-size: 0.775rem;
+  color: #6b7280;
+}
+
+.bem-drag-direita {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  margin-left: 12px;
+}
+
+.bem-drag-valor {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #374151;
+  white-space: nowrap;
+}
+
+.bem-disponivel-badge {
+  font-size: 0.725rem;
+  font-weight: 600;
+  color: #b45309;
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  border-radius: 4px;
+  padding: 1px 6px;
+  white-space: nowrap;
+}
+
+.zona-herdeiro {
+  background: #fff;
+  border: 2px dashed #e5e7eb;
+  border-radius: 10px;
+  padding: 16px;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.zona-herdeiro.drop-ativo,
+.coluna-disponivel.drop-ativo {
+  border-color: #2563eb;
+  background: #eff6ff;
+}
+
+.zona-dividas {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  border-style: dashed;
+}
+
+.zona-dividas.drop-ativo {
+  border-color: #dc2626;
+  background: #fee2e2;
+}
+
+.zona-dividas-nome,
+.zona-dividas-total {
+  color: #991b1b;
+}
+
+.zona-dividas-total {
+  color: #c0392b;
+}
+
+.zona-herdeiro-cabecalho {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.zona-herdeiro-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.zona-herdeiro-nome {
+  font-size: 0.925rem;
+  font-weight: 600;
+  color: #1a1a1a;
+}
+
+.zona-herdeiro-parentesco {
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
+.zona-herdeiro-valores,
+.zona-total-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.zona-herdeiro-valores {
+  gap: 4px;
+}
+
+.zona-total-wrapper {
+  position: relative;
+}
+
+.testamento-bloco-div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 220px;
+  padding: 8px 10px;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  background: #eff6ff;
+  box-shadow: 0 10px 20px rgba(15, 23, 42, 0.15);
+  align-items: flex-end;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
+  z-index: 20;
+}
+
+.zona-total-wrapper:hover .testamento-bloco-div,
+.zona-total-wrapper:focus-within .testamento-bloco-div {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.testamento-div-linha {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.testamento-div-label {
+  font-size: 0.725rem;
+  color: #2563eb;
+}
+
+.testamento-div-valor {
+  font-size: 0.725rem;
+  font-weight: 600;
+  color: #2563eb;
+  min-width: 80px;
+  text-align: right;
+}
+
+.zona-herdeiro-total {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #1a1a1a;
+  cursor: help;
+}
+
+.torna {
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.torna-ok {
+  background: #f0fdf4;
+  color: #15803d;
+}
+
+.torna-paga {
+  background: #fef2f2;
+  color: #c0392b;
+}
+
+.torna-recebe {
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.zona-drop-area {
+  gap: 6px;
+  min-height: 48px;
+}
+
+.bem-atribuido-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  padding: 8px 12px;
+  transition: opacity 0.15s, box-shadow 0.15s;
+}
+
+.bem-atribuido-item[draggable="true"] {
+  cursor: grab;
+}
+
+.bem-atribuido-item.arrastando {
+  opacity: 0.4;
+}
+
+.bem-atribuido-direita {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: 12px;
+}
+
+.bem-atribuido-pct {
+  font-size: 0.825rem;
+  font-weight: 700;
+  color: #2563eb;
+  min-width: 36px;
+  text-align: right;
+}
+
+.bem-atribuido-valor {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #374151;
+  white-space: nowrap;
+}
+
+.bem-atribuido-testamento {
+  border-color: #c4b5fd;
+  background: #f5f3ff;
+}
+
+.bem-atribuido-badge-testamento {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #6d28d9;
+  background: #ede9fe;
+  border: 1px solid #c4b5fd;
+  border-radius: 4px;
+  padding: 1px 6px;
+  margin-top: 2px;
+  align-self: flex-start;
+}
+
+

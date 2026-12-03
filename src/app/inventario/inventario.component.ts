@@ -1,21 +1,26 @@
 import { Component, ElementRef, HostListener, OnInit, ViewChild } from '@angular/core';
 import { CurrencyPipe, DecimalPipe, NgFor } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
-import type { ResultadoCalculo } from '../domain/calculo/calculo.service';
-import { CalculoService } from '../domain/calculo/calculo.service';
+import type { QuotaHerdeiro, ResultadoCalculo } from '../domain/calculo/calculo.service';
 import { coletarIdsRemovidosEmCascata } from '../domain/herdeiro-utils';
-import type { Colacao, Divida, Espolio, Herdeiro, ItemTestamento } from '../domain/entities/espolio.types';
+import type { Bem, Colacao, Divida, Espolio, Herdeiro, ItemTestamento, NaturezaConjuge, OrigemAtribuicao } from '../domain/entities/espolio.types';
 import { BrlCurrencyInputDirective } from '../shared/brl-currency-input.directive';
 import { TextLimitDirective } from '../shared/text-limit.directive';
-import { TipoLimiteTexto, LIMITE_CARACTERES_TEXTO, criarValidadorTexto, criarValidadorValorMonetario } from '../shared/input-validation';
+import { TipoLimiteTexto, LIMITE_CARACTERES_TEXTO, criarValidadorTexto, criarValidadorValorMonetario, validarValorMonetario } from '../shared/input-validation';
 import { ConfirmDeleteModalComponent } from '../shared/confirm-delete-modal.component';
 import { EspolioStateService } from '../application/espolio-state.service';
+import { CalcularPartilhaUseCase } from '../application/calcular-partilha/calcular-partilha.use-case';
+import { DivisaoService } from '../application/divisao/divisao.service';
 import { BensTabComponent } from './tabs/bens-tab.component';
+import { DivisaoTabComponent } from './tabs/divisao-tab.component';
 import { HerdeirosTabComponent } from './tabs/herdeiros-tab.component';
+import { QuotasTabComponent } from './tabs/quotas-tab.component';
+import type { DivisaoTabHelpers, DragDivisaoPayload, EntidadeDivisao, ItemHerdeiro, PendingAtribuicao } from './inventario-tab.models';
+import { buildEntidadeIdMeacao, montarEntidades, parseEntidadeId } from '../domain/divisao/conjuge-divisao';
 import { getSaldoDisponivelBem } from '../domain/testamento/testamento-bens';
 
-type Aba = 'herdeiros' | 'bens';
+type Aba = 'herdeiros' | 'bens' | 'quotas' | 'divisao';
 
 type ConfirmacaoExclusao =
   | { tipo: 'herdeiro'; id: string; titulo: string; mensagem: string; detalhes: string[] }
@@ -31,9 +36,12 @@ type ConfirmacaoExclusao =
     CurrencyPipe,
     DecimalPipe,
     NgFor,
+    FormsModule,
     ReactiveFormsModule,
     HerdeirosTabComponent,
     BensTabComponent,
+    QuotasTabComponent,
+    DivisaoTabComponent,
     ConfirmDeleteModalComponent,
     BrlCurrencyInputDirective,
     TextLimitDirective
@@ -96,8 +104,21 @@ export class InventarioComponent implements OnInit {
   formTestamento!: FormGroup;
   editandoTestamentoItemId: string | null = null;
 
-  // Resultado do calculo: usado somente pelo painel de testamento (parte disponivel e saldo)
+  // Resultado do calculo: alimenta testamento, Quotas e Divisao
   resultado: ResultadoCalculo | null = null;
+
+  // Divisao
+  readonly DIVIDAS_ZONA_ID = '__dividas__';
+  draggedBemId: string | null = null;
+  dropTargetId: string | null = null;
+  pendingAtribuicao: PendingAtribuicao | null = null;
+  percentualInput = 100;
+  valorInput = 0;
+  valorInputInvalido = false;
+
+  get entidadesDivisao(): EntidadeDivisao[] {
+    return this.resultado?.quotas ? montarEntidades(this.resultado.quotas) : [];
+  }
 
   confirmacaoExclusao: ConfirmacaoExclusao | null = null;
 
@@ -105,8 +126,25 @@ export class InventarioComponent implements OnInit {
   readonly limiteCaracteresTexto = LIMITE_CARACTERES_TEXTO;
   readonly abas: { id: Aba; label: string }[] = [
     { id: 'herdeiros', label: 'Herdeiros' },
-    { id: 'bens',      label: 'Bens' }
+    { id: 'bens',      label: 'Bens' },
+    { id: 'quotas',    label: 'Quotas' },
+    { id: 'divisao',   label: 'Divisão' }
   ];
+
+  readonly divisaoTabHelpers: DivisaoTabHelpers = {
+    getBensDisponiveis: () => this.getBensDisponiveis(),
+    getBemPorId: (bemId: string) => this.getBemPorId(bemId),
+    getItensDaEntidade: (entidadeId: string) => this.getItensDaEntidade(entidadeId),
+    getTotalRecebidoEntidade: (entidadeId: string) => this.getTotalRecebidoEntidade(entidadeId),
+    getTornaDividas: () => this.getTornaDividas(),
+    getValorDevidoEntidade: (entidadeId: string) => this.getValorDevidoEntidade(entidadeId),
+    getValorTestamentoEntidade: (entidadeId: string) => this.getValorTestamentoEntidade(entidadeId),
+    getMeacaoEntidade: (entidadeId: string) => this.getMeacaoEntidade(entidadeId),
+    getValorLegitimaEntidade: (entidadeId: string) => this.getValorLegitimaEntidade(entidadeId),
+    getTornaEntidade: (entidadeId: string) => this.getTornaEntidade(entidadeId),
+    getPercentualDisponivel: (bemId: string) => this.divisaoService.getPercentualDisponivel(bemId),
+    getPercentualTotal: (bemId: string) => this.divisaoService.getPercentualTotal(bemId)
+  };
 
   readonly parentescos = [
     'Cônjuge/Companheiro(a)', 'Filho(a)', 'Pai', 'Mãe',
@@ -130,7 +168,8 @@ export class InventarioComponent implements OnInit {
   constructor(
     private fb: FormBuilder,
     private espolioService: EspolioStateService,
-    private calculoService: CalculoService,
+    public divisaoService: DivisaoService,
+    private calcularPartilhaUseCase: CalcularPartilhaUseCase,
     private router: Router,
     private route: ActivatedRoute
   ) {}
@@ -138,7 +177,12 @@ export class InventarioComponent implements OnInit {
   ngOnInit(): void {
     this.espolio = this.espolioService.getAtual();
     if (this.espolio) {
-      this.resultado = this.calculoService.calcular(this.espolio);
+      const { resultado, atribuicoes } = this.calcularPartilhaUseCase.executar(
+        this.espolio,
+        { incluirSugestao: false }
+      );
+      this.resultado = resultado;
+      this.divisaoService.carregar(atribuicoes);
     } else {
       void this.router.navigate(['/entrar']);
     }
@@ -312,12 +356,372 @@ export class InventarioComponent implements OnInit {
   @HostListener('document:keydown.escape')
   onEsc(): void {
     if (this.confirmacaoExclusao)   { this.cancelarExclusao();            return; }
+    if (this.pendingAtribuicao)      { this.cancelarAtribuicao();          return; }
     if (this.modalBemAberto)         { this.fecharModalBem();              return; }
     if (this.modalDividaAberto)      { this.fecharModalDivida();           return; }
     if (this.modalColacaoAberto)     { this.fecharModalColacao();          return; }
     if (this.modalTestamentoAberto)  { this.fecharModalTestamento();       return; }
     if (this.modalHerdeiroAberto)    { this.fecharModalHerdeiro();         return; }
     if (this.modalEdicaoAberto)      { this.fecharModalEdicao(); }
+  }
+
+  private _tooltipCardAtual: HTMLElement | null = null;
+
+  ajustarTooltipResumo(event: MouseEvent): void {
+    const card = (event.target as Element).closest<HTMLElement>('.resumo-item');
+    // So calcula ao entrar num card diferente do atual
+    if (!card || card === this._tooltipCardAtual) return;
+    this._tooltipCardAtual = card;
+
+    const tooltip = card.querySelector<HTMLElement>('.resumo-tooltip');
+    if (!tooltip) return;
+
+    // Resetar antes de medir para nao herdar valor de hover anterior
+    card.style.setProperty('--tooltip-dy', '0px');
+
+    tooltip.style.visibility = 'hidden';
+    tooltip.style.display = 'flex';
+    const top = tooltip.getBoundingClientRect().top;
+    tooltip.style.display = '';
+    tooltip.style.visibility = '';
+
+    const overflow = top < 0 ? -top : 0;
+    card.style.setProperty('--tooltip-dy', `${overflow}px`);
+  }
+
+  resetTooltipResumo(event: MouseEvent): void {
+    const card = (event.target as Element).closest<HTMLElement>('.resumo-item');
+    if (card && card === this._tooltipCardAtual && !card.contains(event.relatedTarget as Element)) {
+      this._tooltipCardAtual = null;
+    }
+  }
+
+
+  // Divisao
+
+  getBensDisponiveis(): Bem[] {
+    return this.espolio?.bens.filter(b => {
+      const pct = this.divisaoService.getPercentualDisponivel(b.id);
+      return b.valor * pct / 100 > 0.10;
+    }) ?? [];
+  }
+
+  getBemPorId(bemId: string): Bem | undefined {
+    return this.espolio?.bens.find(b => b.id === bemId);
+  }
+
+  getItensDoHerdeiro(herdeiroId: string): ItemHerdeiro[] {
+    return this.mapAtribuicoesParaItens(this.divisaoService.getAtribuicoesDoHerdeiro(herdeiroId));
+  }
+
+  private mapAtribuicoesParaItens(atribuicoes: { bemId: string; percentual: number; origem?: string; itemTestamentoId?: string }[]): ItemHerdeiro[] {
+    const result: ItemHerdeiro[] = [];
+    for (const a of atribuicoes) {
+      const bem = this.espolio?.bens.find(b => b.id === a.bemId);
+      if (!bem) continue;
+      result.push({
+        bem,
+        percentual: a.percentual,
+        valorParcela: bem.valor * a.percentual / 100,
+        origem: (a.origem as OrigemAtribuicao | undefined) ?? 'MANUAL',
+        itemTestamentoId: a.itemTestamentoId
+      });
+    }
+    return result;
+  }
+
+  getItensDaEntidade(entidadeId: string): ItemHerdeiro[] {
+    const { herdeiroId, naturezaConjuge } = parseEntidadeId(entidadeId);
+    return this.mapAtribuicoesParaItens(this.divisaoService.getAtribuicoesDoHerdeiro(herdeiroId, naturezaConjuge));
+  }
+
+  getTotalRecebidoEntidade(entidadeId: string): number {
+    return this.getItensDaEntidade(entidadeId).reduce((acc, i) => acc + i.valorParcela, 0);
+  }
+
+  getValorDevidoEntidade(entidadeId: string): number {
+    const { herdeiroId, naturezaConjuge } = parseEntidadeId(entidadeId);
+    return naturezaConjuge === 'MEACAO' ? 0 : this.getValorDevido(herdeiroId);
+  }
+
+  getValorTestamentoEntidade(entidadeId: string): number {
+    const { herdeiroId, naturezaConjuge } = parseEntidadeId(entidadeId);
+    return naturezaConjuge === 'MEACAO' ? 0 : this.getValorTestamento(herdeiroId);
+  }
+
+  getMeacaoEntidade(entidadeId: string): number {
+    const { herdeiroId, naturezaConjuge } = parseEntidadeId(entidadeId);
+    return naturezaConjuge === 'MEACAO' ? this.getMeacao(herdeiroId) : 0;
+  }
+
+  getValorLegitimaEntidade(entidadeId: string): number {
+    const { herdeiroId, naturezaConjuge } = parseEntidadeId(entidadeId);
+    return naturezaConjuge === 'MEACAO' ? 0 : this.getValorLegitima(herdeiroId);
+  }
+
+  getTornaEntidade(entidadeId: string): number {
+    const { herdeiroId, naturezaConjuge } = parseEntidadeId(entidadeId);
+    if (naturezaConjuge === 'MEACAO') {
+      return this.getTotalRecebidoEntidade(entidadeId) - this.getMeacao(herdeiroId);
+    }
+    if (naturezaConjuge === 'HERANCA') {
+      const tornaTotalConjuge = this.getTorna(herdeiroId);
+      const tornaMeacao = this.getTotalRecebidoEntidade(buildEntidadeIdMeacao(herdeiroId)) - this.getMeacao(herdeiroId);
+      return tornaTotalConjuge - tornaMeacao;
+    }
+    return this.getTorna(herdeiroId);
+  }
+
+  getTotalRecebido(herdeiroId: string): number {
+    return this.getItensDoHerdeiro(herdeiroId).reduce((acc, i) => acc + i.valorParcela, 0);
+  }
+
+  getValorEsperado(herdeiroId: string): number {
+    const quota = this.resultado?.quotas.find(q => q.herdeiro.id === herdeiroId);
+    if (!quota) return 0;
+    return this.getValorLiquidoCard(quota);
+  }
+
+  getTornaDividas(): number {
+    return this.getTotalRecebido(this.DIVIDAS_ZONA_ID) - (this.resultado?.totalDividas ?? 0);
+  }
+
+  getCotaDivida(herdeiroId: string): number {
+    return this.resultado?.quotas.find(q => q.herdeiro.id === herdeiroId)?.cotaDivida ?? 0;
+  }
+
+  getValorDevido(herdeiroId: string): number {
+    return this.resultado?.quotas.find(q => q.herdeiro.id === herdeiroId)?.valorDevido ?? 0;
+  }
+
+  getValorTestamento(herdeiroId: string): number {
+    return this.resultado?.quotas.find(q => q.herdeiro.id === herdeiroId)?.valorTestamento ?? 0;
+  }
+
+  getMeacao(herdeiroId: string): number {
+    const quota = this.resultado?.quotas.find(q => q.herdeiro.id === herdeiroId);
+    if (!quota) return 0;
+    return quota.meacaoBruta ?? quota.meacao ?? 0;
+  }
+
+  getValorLegitima(herdeiroId: string): number {
+    const quota = this.resultado?.quotas.find(q => q.herdeiro.id === herdeiroId);
+    if (!quota) return 0;
+
+    // Legitima exibida no tooltip deve ser bruta (antes das dividas).
+    if (quota.herdeiro.parentesco === 'Cônjuge/Companheiro(a)') {
+      if (quota.herancaBrutaConjuge !== undefined) return Math.max(0, quota.herancaBrutaConjuge);
+      if (quota.valorHeranca !== undefined) return Math.max(0, quota.valorHeranca);
+      const meacaoBruta = quota.meacaoBruta ?? quota.meacao ?? 0;
+      return Math.max(0, quota.valorBruto - meacaoBruta);
+    }
+
+    return Math.max(0, quota.valorBruto);
+  }
+
+  getTorna(herdeiroId: string): number {
+    return this.getTotalRecebido(herdeiroId)
+      - this.getValorEsperado(herdeiroId)
+      + this.getValorDevido(herdeiroId);
+  }
+
+  onDragStart(event: DragEvent, payload: DragDivisaoPayload): void {
+    this.draggedBemId = payload.bemId;
+    event.dataTransfer!.setData('text/plain', JSON.stringify(payload));
+    event.dataTransfer!.effectAllowed = 'move';
+  }
+
+  private lerDragPayload(event: DragEvent): DragDivisaoPayload | null {
+    const raw = event.dataTransfer?.getData('text/plain');
+    if (!raw) return null;
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed.bemId === 'string' && typeof parsed.origem === 'string') {
+        return parsed as DragDivisaoPayload;
+      }
+    } catch {
+      if (typeof raw === 'string' && raw.length > 0) {
+        return { origem: 'disponivel', bemId: raw };
+      }
+    }
+    return null;
+  }
+
+  onDragEnd(): void {
+    this.draggedBemId = null;
+    this.dropTargetId = null;
+  }
+
+  onDragOver(event: DragEvent, targetId: string): void {
+    event.preventDefault();
+    event.dataTransfer!.dropEffect = 'move';
+    this.dropTargetId = targetId;
+  }
+
+  onDragLeave(event: DragEvent, targetId: string): void {
+    const rel = event.relatedTarget as HTMLElement | null;
+    if (!rel || !(event.currentTarget as HTMLElement).contains(rel)) {
+      if (this.dropTargetId === targetId) this.dropTargetId = null;
+    }
+  }
+
+  abrirModalAtribuicaoPorClique(bemId: string): void {
+    const maxPercentual = this.divisaoService.getPercentualDisponivel(bemId);
+    if (maxPercentual <= 0) return;
+    const bem = this.getBemPorId(bemId);
+    this.pendingAtribuicao = { bemId, origem: 'clique', entidadeId: null, herdeiroId: null, maxPercentual };
+    this.percentualInput = maxPercentual;
+    this.valorInput = bem ? parseFloat((bem.valor * maxPercentual / 100).toFixed(2)) : 0;
+    this.valorInputInvalido = false;
+  }
+
+  abrirEdicaoAtribuicao(bemId: string, entidadeId: string, percentualAtual: number): void {
+    const { herdeiroId, naturezaConjuge } = parseEntidadeId(entidadeId);
+    const disponivel = this.divisaoService.getPercentualDisponivel(bemId);
+    const maxPercentual = parseFloat((percentualAtual + disponivel).toFixed(10));
+    const bem = this.getBemPorId(bemId);
+    this.pendingAtribuicao = {
+      bemId,
+      origem: 'clique',
+      entidadeId,
+      herdeiroId,
+      naturezaConjuge,
+      maxPercentual,
+      isEditing: true,
+      entidadeIdOriginal: entidadeId
+    };
+    this.percentualInput = percentualAtual;
+    this.valorInput = bem ? parseFloat((bem.valor * percentualAtual / 100).toFixed(2)) : 0;
+    this.valorInputInvalido = false;
+  }
+
+  onDestinatarioChange(entidadeId: string): void {
+    if (!this.pendingAtribuicao) return;
+    const { herdeiroId, naturezaConjuge } = parseEntidadeId(entidadeId);
+    this.pendingAtribuicao = { ...this.pendingAtribuicao, entidadeId, herdeiroId, naturezaConjuge };
+  }
+
+  onDropHerdeiro(event: DragEvent, entidadeId: string): void {
+    event.preventDefault();
+    this.dropTargetId = null;
+    const payload = this.lerDragPayload(event);
+    if (!payload) return;
+
+    const bem = this.getBemPorId(payload.bemId);
+    if (!bem) return;
+
+    const { herdeiroId, naturezaConjuge } = parseEntidadeId(entidadeId);
+    if (!herdeiroId) return;
+
+    if (payload.origem === 'disponivel') {
+      const maxPercentual = this.divisaoService.getPercentualDisponivel(payload.bemId);
+      if (maxPercentual <= 0) return;
+      this.pendingAtribuicao = {
+        bemId: payload.bemId,
+        origem: 'drop',
+        entidadeId,
+        herdeiroId,
+        naturezaConjuge,
+        maxPercentual
+      };
+      this.percentualInput = maxPercentual;
+      this.valorInput = parseFloat((bem.valor * maxPercentual / 100).toFixed(2));
+    } else if (payload.origem === 'atribuicao') {
+      const percentualOriginal = payload.percentualOriginal ?? 0;
+      const disponivel = this.divisaoService.getPercentualDisponivel(payload.bemId);
+      const maxPercentual = parseFloat((percentualOriginal + disponivel).toFixed(10));
+      if (maxPercentual <= 0) return;
+      this.pendingAtribuicao = {
+        bemId: payload.bemId,
+        origem: 'drop',
+        entidadeId,
+        herdeiroId,
+        naturezaConjuge,
+        maxPercentual,
+        isEditing: true,
+        entidadeIdOriginal: payload.entidadeIdOriginal ?? null
+      };
+      this.percentualInput = percentualOriginal;
+      this.valorInput = parseFloat((bem.valor * percentualOriginal / 100).toFixed(2));
+    }
+
+    this.valorInputInvalido = false;
+    this.draggedBemId = null;
+  }
+
+  confirmarAtribuicao(): void {
+    if (!this.pendingAtribuicao) return;
+    if (this.valorInputInvalido) return;
+    const { bemId, herdeiroId, maxPercentual, naturezaConjuge, isEditing, entidadeIdOriginal } = this.pendingAtribuicao;
+    if (!herdeiroId) return;
+    if (isEditing && entidadeIdOriginal) {
+      const { herdeiroId: hOrig, naturezaConjuge: natOrig } = parseEntidadeId(entidadeIdOriginal);
+      if (hOrig) this.divisaoService.removerAtribuicao(bemId, hOrig, natOrig);
+    }
+    const p = Math.min(Math.max(this.percentualInput, 0.00001), maxPercentual);
+    this.divisaoService.atribuir(bemId, herdeiroId, parseFloat(p.toFixed(10)), naturezaConjuge);
+    this.pendingAtribuicao = null;
+    this.percentualInput = 100;
+    this.salvarDivisao();
+  }
+
+  onPercentualChange(): void {
+    const bem = this.getBemPorId(this.pendingAtribuicao?.bemId ?? '');
+    if (!bem) return;
+    this.valorInput = parseFloat((bem.valor * this.percentualInput / 100).toFixed(2));
+    this.valorInputInvalido = false;
+  }
+
+  onValorChange(): void {
+    const bem = this.getBemPorId(this.pendingAtribuicao?.bemId ?? '');
+    if (!bem || bem.valor === 0) return;
+    this.percentualInput = parseFloat((this.valorInput / bem.valor * 100).toFixed(10));
+    try {
+      validarValorMonetario(this.valorInput);
+      this.valorInputInvalido = false;
+    } catch {
+      this.valorInputInvalido = true;
+    }
+  }
+
+  cancelarAtribuicao(): void {
+    this.pendingAtribuicao = null;
+    this.percentualInput = 100;
+    this.valorInput = 0;
+    this.valorInputInvalido = false;
+  }
+
+  removerItemHerdeiro(bemId: string, herdeiroId: string, naturezaConjuge?: NaturezaConjuge): void {
+    this.divisaoService.removerAtribuicao(bemId, herdeiroId, naturezaConjuge);
+    this.salvarDivisao();
+  }
+
+  sugerirDivisao(): void {
+    this.divisaoService.resetar();
+    this.pendingAtribuicao = null;
+    this.percentualInput = 100;
+    this.valorInput = 0;
+
+    if (!this.espolio) return;
+
+    const { resultado, atribuicoes } = this.calcularPartilhaUseCase.executar(this.espolio, { incluirSugestao: true });
+    this.resultado = resultado;
+    this.divisaoService.carregar(atribuicoes);
+    this.espolio = this.espolioService.getAtual() ?? this.espolio;
+  }
+
+  resetarDivisao(): void {
+    this.divisaoService.resetar();
+    this.pendingAtribuicao = null;
+    this.percentualInput = 100;
+    this.valorInput = 0;
+    this.salvarDivisao();
+  }
+
+
+  // Valor liquido exibido no card (apos dividas e devolucao por colacao), usado apenas para display
+  getValorLiquidoCard(q: QuotaHerdeiro): number {
+    return Math.max(0, q.valor + q.valorTestamento - q.valorDevido);
   }
 
   // Herdeiros
@@ -921,10 +1325,23 @@ export class InventarioComponent implements OnInit {
 
   /** Apenas relê o estado atual e recalcula o resultado; a invalidação da divisão é do state service. */
   private recarregar(): void {
+    this.cancelarAtribuicao();
+    this.draggedBemId = null;
+    this.dropTargetId = null;
     this.espolio = this.espolioService.getAtual();
     if (this.espolio) {
-      this.resultado = this.calculoService.calcular(this.espolio);
+      const { resultado, atribuicoes } = this.calcularPartilhaUseCase.executar(
+        this.espolio,
+        { incluirSugestao: false }
+      );
+      this.resultado = resultado;
+      this.divisaoService.carregar(atribuicoes);
     }
+  }
+
+  private salvarDivisao(): void {
+    this.espolioService.salvarDivisao(this.divisaoService.getAtribuicoes());
+    this.espolio = this.espolioService.getAtual() ?? this.espolio;
   }
 
   formatarData(data: string): string {

@@ -1,0 +1,197 @@
+@if (!resultado || resultado.quotas.length === 0 || espolio.bens.length === 0) {
+  <p class="vazio">Cadastre herdeiros e bens para iniciar a divis&atilde;o.</p>
+} @else {
+  <div class="divisao-secao">
+    <div class="divisao-topo">
+      <h2 class="divisao-titulo">Atribui&ccedil;&atilde;o de bens</h2>
+      <div class="divisao-topo-acoes">
+        <button class="btn-sugerir" (click)="sugerirDivisao.emit()">Sugerir divis&atilde;o</button>
+        <button class="btn-cancelar" (click)="resetarDivisao.emit()">Resetar</button>
+      </div>
+    </div>
+
+    <div class="divisao-colunas">
+      <div class="coluna-disponivel">
+        <h3 class="coluna-titulo">Bens dispon&iacute;veis</h3>
+        @if (helpers.getBensDisponiveis().length === 0) {
+          <p class="divisao-vazio">Todos os bens foram atribu&iacute;dos.</p>
+        } @else {
+          <div class="lista-bens-drag">
+            @for (b of helpers.getBensDisponiveis(); track b.id) {
+              <div
+                class="bem-drag"
+                [class.arrastando]="draggedBemId === b.id"
+                draggable="true"
+                title="Arraste para atribuir ou clique para selecionar"
+                (dragstart)="dragStart.emit({ event: $event, payload: { origem: 'disponivel', bemId: b.id } })"
+                (dragend)="dragEnd.emit()"
+                (click)="abrirAtribuicaoPorClique.emit(b.id)"
+              >
+                <div class="bem-drag-info">
+                  <span class="bem-drag-nome">{{ b.descricao }}</span>
+                  <span class="bem-drag-tipo">{{ b.tipo }} &middot; {{ b.natureza === 'comum' ? 'Comum' : 'Particular' }}</span>
+                </div>
+                <div class="bem-drag-direita">
+                  <span class="bem-drag-valor">{{ b.valor | currency:'BRL':'symbol':'1.2-2' }}</span>
+                  @if (helpers.getPercentualTotal(b.id) > 0) {
+                    <span class="bem-disponivel-badge">
+                      {{ helpers.getPercentualDisponivel(b.id) | number:'1.6-6' }}% dispon&iacute;vel
+                      &middot;
+                      {{ b.valor * helpers.getPercentualDisponivel(b.id) / 100 | currency:'BRL':'symbol':'1.2-2' }}
+                    </span>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="coluna-herdeiros">
+        @if (resultado.totalDividas > 0) {
+          <div
+            class="zona-herdeiro zona-dividas"
+            [class.drop-ativo]="dropTargetId === dividasZonaId"
+            (dragover)="dragOver.emit({ event: $event, targetId: dividasZonaId })"
+            (dragleave)="dragLeave.emit({ event: $event, targetId: dividasZonaId })"
+            (drop)="dropHerdeiro.emit({ event: $event, herdeiroId: dividasZonaId })"
+          >
+            <div class="zona-herdeiro-cabecalho">
+              <div class="zona-herdeiro-info">
+                <span class="zona-herdeiro-nome zona-dividas-nome">D&iacute;vidas do esp&oacute;lio</span>
+                <span class="zona-herdeiro-parentesco">Passivo</span>
+              </div>
+              <div class="zona-herdeiro-valores">
+                <div class="zona-total-wrapper" tabindex="0">
+                  <span class="zona-herdeiro-total zona-dividas-total">{{ helpers.getTotalRecebidoEntidade(dividasZonaId) | currency:'BRL':'symbol':'1.2-2' }}</span>
+                  <div class="testamento-bloco-div">
+                    <span class="testamento-div-linha">
+                      <span class="testamento-div-label">Meta</span>
+                      <span class="testamento-div-valor">{{ resultado.totalDividas | currency:'BRL':'symbol':'1.2-2' }}</span>
+                    </span>
+                  </div>
+                </div>
+                @if (helpers.getTornaDividas() > 0.005) {
+                  <span class="torna torna-paga">Excedente: {{ helpers.getTornaDividas() | currency:'BRL':'symbol':'1.2-2' }}</span>
+                } @else if (helpers.getTornaDividas() < -0.005) {
+                  <span class="torna torna-recebe">Falta: {{ (helpers.getTornaDividas() * -1) | currency:'BRL':'symbol':'1.2-2' }}</span>
+                } @else {
+                  <span class="torna torna-ok">Quitadas</span>
+                }
+              </div>
+            </div>
+
+            <div class="zona-drop-area">
+              @if (helpers.getItensDaEntidade(dividasZonaId).length === 0) {
+                <p class="zona-vazio">Arraste bens para c&aacute;</p>
+              } @else {
+                @for (item of helpers.getItensDaEntidade(dividasZonaId); track item.bem.id) {
+                  <div
+                    class="bem-atribuido-item"
+                    [class.arrastando]="draggedBemId === item.bem.id"
+                    draggable="true"
+                    title="Arraste para mover"
+                    (dragstart)="dragStart.emit({ event: $event, payload: { origem: 'atribuicao', bemId: item.bem.id, entidadeIdOriginal: dividasZonaId, percentualOriginal: item.percentual } })"
+                    (dragend)="dragEnd.emit()"
+                  >
+                    <div class="bem-drag-info">
+                      <span class="bem-drag-nome">{{ item.bem.descricao }}</span>
+                      <span class="bem-drag-tipo">{{ item.bem.tipo }} &middot; {{ item.bem.natureza === 'comum' ? 'Comum' : 'Particular' }}</span>
+                    </div>
+                    <div class="bem-atribuido-direita">
+                      <span class="bem-atribuido-pct">{{ item.percentual | number:'1.6-6' }}%</span>
+                      <span class="bem-atribuido-valor">{{ item.valorParcela | currency:'BRL':'symbol':'1.2-2' }}</span>
+                      <app-icon-action-button icon="delete" variant="danger" tooltip="Remover" ariaLabel="Remover de d&iacute;vidas" (clicked)="removerItem.emit({ bemId: item.bem.id, herdeiroId: dividasZonaId })" />
+                    </div>
+                  </div>
+                }
+              }
+            </div>
+          </div>
+        }
+
+        @for (ent of entidades; track ent.entidadeId) {
+          <div
+            class="zona-herdeiro"
+            [class.drop-ativo]="dropTargetId === ent.entidadeId"
+            (dragover)="dragOver.emit({ event: $event, targetId: ent.entidadeId })"
+            (dragleave)="dragLeave.emit({ event: $event, targetId: ent.entidadeId })"
+            (drop)="dropHerdeiro.emit({ event: $event, herdeiroId: ent.entidadeId })"
+          >
+            <div class="zona-herdeiro-cabecalho">
+              <div class="zona-herdeiro-info">
+                <span class="zona-herdeiro-nome">{{ ent.rotuloExibicao }}</span>
+                <span class="zona-herdeiro-parentesco">{{ ent.parentesco }}</span>
+              </div>
+              <div class="zona-herdeiro-valores">
+                <div class="zona-total-wrapper" tabindex="0">
+                  <span class="zona-herdeiro-total">{{ helpers.getTotalRecebidoEntidade(ent.entidadeId) | currency:'BRL':'symbol':'1.2-2' }}</span>
+                  <div class="testamento-bloco-div">
+                    @if (helpers.getMeacaoEntidade(ent.entidadeId) > 0) {
+                      <span class="testamento-div-linha">
+                        <span class="testamento-div-label">Mea&ccedil;&atilde;o</span>
+                        <span class="testamento-div-valor">{{ helpers.getMeacaoEntidade(ent.entidadeId) | currency:'BRL':'symbol':'1.2-2' }}</span>
+                      </span>
+                    }
+                    <span class="testamento-div-linha">
+                      <span class="testamento-div-label">Leg&iacute;tima</span>
+                      <span class="testamento-div-valor">{{ helpers.getValorLegitimaEntidade(ent.entidadeId) | currency:'BRL':'symbol':'1.2-2' }}</span>
+                    </span>
+                    <span class="testamento-div-linha">
+                      <span class="testamento-div-label">Testamento</span>
+                      <span class="testamento-div-valor">{{ helpers.getValorTestamentoEntidade(ent.entidadeId) | currency:'BRL':'symbol':'1.2-2' }}</span>
+                    </span>
+                  </div>
+                </div>
+                @if (helpers.getValorDevidoEntidade(ent.entidadeId) > 0) {
+                  <span class="torna torna-paga">Devolu&ccedil;&atilde;o por cola&ccedil;&atilde;o: {{ helpers.getValorDevidoEntidade(ent.entidadeId) | currency:'BRL':'symbol':'1.2-2' }}</span>
+                }
+                @if (helpers.getTornaEntidade(ent.entidadeId) > 0.005) {
+                  <span class="torna torna-paga">Deve pagar: {{ helpers.getTornaEntidade(ent.entidadeId) | currency:'BRL':'symbol':'1.2-2' }}</span>
+                } @else if (helpers.getTornaEntidade(ent.entidadeId) < -0.005) {
+                  <span class="torna torna-recebe">Tem a receber: {{ (helpers.getTornaEntidade(ent.entidadeId) * -1) | currency:'BRL':'symbol':'1.2-2' }}</span>
+                } @else {
+                  <span class="torna torna-ok">Equilibrado</span>
+                }
+              </div>
+            </div>
+
+            <div class="zona-drop-area">
+              @if (helpers.getItensDaEntidade(ent.entidadeId).length === 0) {
+                <p class="zona-vazio">Arraste bens para c&aacute;</p>
+              } @else {
+                @for (item of helpers.getItensDaEntidade(ent.entidadeId); track item.bem.id + (item.itemTestamentoId ?? '')) {
+                  <div
+                    class="bem-atribuido-item"
+                    [class.bem-atribuido-testamento]="item.origem === 'TESTAMENTO'"
+                    [class.arrastando]="draggedBemId === item.bem.id"
+                    [attr.draggable]="item.origem !== 'TESTAMENTO' ? true : null"
+                    [title]="item.origem !== 'TESTAMENTO' ? 'Arraste para mover' : ''"
+                    (dragstart)="item.origem !== 'TESTAMENTO' && dragStart.emit({ event: $event, payload: { origem: 'atribuicao', bemId: item.bem.id, entidadeIdOriginal: ent.entidadeId, percentualOriginal: item.percentual } })"
+                    (dragend)="dragEnd.emit()"
+                  >
+                    <div class="bem-drag-info">
+                      <span class="bem-drag-nome">{{ item.bem.descricao }}</span>
+                      <span class="bem-drag-tipo">{{ item.bem.tipo }} &middot; {{ item.bem.natureza === 'comum' ? 'Comum' : 'Particular' }}</span>
+                      @if (item.origem === 'TESTAMENTO') {
+                        <span class="bem-atribuido-badge-testamento">Testamento</span>
+                      }
+                    </div>
+                    <div class="bem-atribuido-direita">
+                      <span class="bem-atribuido-pct">{{ item.percentual | number:'1.6-6' }}%</span>
+                      <span class="bem-atribuido-valor">{{ item.valorParcela | currency:'BRL':'symbol':'1.2-2' }}</span>
+                      @if (item.origem !== 'TESTAMENTO') {
+                        <app-icon-action-button icon="edit" tooltip="Editar" ariaLabel="Editar atribuição" (clicked)="editarAtribuicao.emit({ bemId: item.bem.id, entidadeId: ent.entidadeId, percentual: item.percentual })" />
+                        <app-icon-action-button icon="delete" variant="danger" tooltip="Remover" ariaLabel="Remover atribuição" (clicked)="removerItem.emit({ bemId: item.bem.id, herdeiroId: ent.herdeiroId, naturezaConjuge: ent.naturezaConjuge })" />
+                      }
+                    </div>
+                  </div>
+                }
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+}

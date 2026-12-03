@@ -6,9 +6,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EspolioStateService } from '../application/espolio-state.service';
 import type { Atribuicao, Espolio, Herdeiro } from '../domain/entities/espolio.types';
 import type { ResultadoCalculo } from '../domain/calculo/calculo.service';
-import { CalculoService } from '../domain/calculo/calculo.service';
+import { CalcularPartilhaUseCase } from '../application/calcular-partilha/calcular-partilha.use-case';
+import { DivisaoService } from '../application/divisao/divisao.service';
 import { criarEspolio, filho, neto, sobrinho, tio, primo, conjuge, bemComum, bemParticular, divida, itemTestamento } from '../test-helpers';
 import { InventarioComponent } from './inventario.component';
+
+type TestDragEvent = Pick<DragEvent, 'preventDefault'> & { dataTransfer: { getData(formato: string): string } | null };
 
 function createActivatedRouteMock(params: Record<string, string | null> = {}): ActivatedRoute {
   return { snapshot: { queryParamMap: convertToParamMap(params) } } as ActivatedRoute;
@@ -35,15 +38,18 @@ describe('InventarioComponent', () => {
     | 'removerColacao'
     | 'remover'
     | 'salvarTestamento'
+    | 'salvarDivisao'
   >;
-  let calculoService: Pick<CalculoService, 'calcular'>;
+  let calcularPartilhaUseCase: Pick<CalcularPartilhaUseCase, 'executar'>;
+  let divisaoService: DivisaoService;
   let router: Pick<Router, 'navigate'>;
 
   function criarComponente(rota: ActivatedRoute = createActivatedRouteMock()): InventarioComponent {
     return new InventarioComponent(
       new FormBuilder(),
       espolioService as EspolioStateService,
-      calculoService as CalculoService,
+      divisaoService,
+      calcularPartilhaUseCase as CalcularPartilhaUseCase,
       router as Router,
       rota
     );
@@ -78,12 +84,14 @@ describe('InventarioComponent', () => {
       removerDivida: vi.fn(),
       removerColacao: vi.fn(),
       remover: vi.fn(),
-      salvarTestamento: vi.fn()
+      salvarTestamento: vi.fn(),
+      salvarDivisao: vi.fn()
     };
 
-    calculoService = {
-      calcular: vi.fn(() => ({}) as ResultadoCalculo)
+    calcularPartilhaUseCase = {
+      executar: vi.fn(() => ({ resultado: {} as ResultadoCalculo, atribuicoes: [] }))
     };
+    divisaoService = new DivisaoService();
 
     router = { navigate: vi.fn() };
 
@@ -956,13 +964,13 @@ describe('InventarioComponent', () => {
       comp.espolio = criarEspolio({ herdeiros: [ana], bens: [bem], atribuicoes: [] });
       comp.formTestamento.setValue({ herdeiroId: 'h1', bemId: 'b1', modo: 'percentual', percentualBem: 25, valor: 25_000 });
       vi.mocked(espolioService.getAtual).mockReturnValue(espolioAtualizado);
-      vi.mocked(calculoService.calcular).mockClear();
+      vi.mocked(calcularPartilhaUseCase.executar).mockClear();
 
       comp.onSubmitTestamento();
 
       expect(espolioService.salvarTestamento).toHaveBeenCalledTimes(1);
       expect(comp.espolio).toBe(espolioAtualizado);
-      expect(calculoService.calcular).toHaveBeenCalledWith(espolioAtualizado);
+      expect(calcularPartilhaUseCase.executar).toHaveBeenCalledWith(espolioAtualizado, { incluirSugestao: false });
     });
 
     it('onSubmitTestamento delega uma unica vez a lista final e nao manipula a divisao na UI', () => {
@@ -987,7 +995,7 @@ describe('InventarioComponent', () => {
       comp.onSubmitTestamento();
 
       expect(espolioService.salvarTestamento).toHaveBeenCalledTimes(1);
-      expect(Reflect.has(espolioService, 'salvarDivisao')).toBe(false);
+      expect(espolioService.salvarDivisao).not.toHaveBeenCalled();
       expect(comp.espolio?.atribuicoes).toHaveLength(2);
     });
 
@@ -1268,13 +1276,15 @@ describe('InventarioComponent', () => {
     it('com inventario selecionado nao redireciona e calcula o resultado pelo dominio', () => {
       expect(router.navigate).not.toHaveBeenCalled();
       expect(comp.espolio).toBe(espolio);
-      expect(calculoService.calcular).toHaveBeenCalledWith(espolio);
+      expect(calcularPartilhaUseCase.executar).toHaveBeenCalledWith(espolio, { incluirSugestao: false });
     });
 
-    it('expoe somente as abas Herdeiros e Bens', () => {
+    it('expoe exatamente as abas Herdeiros, Bens, Quotas e Divisao', () => {
       expect(comp.abas).toEqual([
         { id: 'herdeiros', label: 'Herdeiros' },
-        { id: 'bens', label: 'Bens' }
+        { id: 'bens', label: 'Bens' },
+        { id: 'quotas', label: 'Quotas' },
+        { id: 'divisao', label: 'Divisão' }
       ]);
       expect(comp.abaAtiva).toBe('herdeiros');
     });
@@ -1481,7 +1491,7 @@ describe('InventarioComponent', () => {
     const manual: Atribuicao = { bemId: 'b1', herdeiroId: 'h1', percentual: 50, origem: 'MANUAL' };
     const travada: Atribuicao = { bemId: 'b2', herdeiroId: 'h1', percentual: 30, origem: 'TESTAMENTO', itemTestamentoId: 't1' };
 
-    it('o mock do state service nao expoe salvarDivisao e nenhuma mutacao da UI falha por isso', () => {
+    it('mutacoes estruturais da UI delegam ao state service e nunca chamam salvarDivisao', () => {
       espolio.atribuicoes = [manual, travada];
       comp.formHerdeiro.patchValue({ nome: 'Ana', parentesco: 'Filho(a)' });
       comp.onSubmitHerdeiro();
@@ -1502,18 +1512,19 @@ describe('InventarioComponent', () => {
       expect(espolioService.adicionarDivida).toHaveBeenCalledTimes(1);
       expect(espolioService.adicionarColacao).toHaveBeenCalledTimes(1);
       expect(espolioService.atualizarEspolio).toHaveBeenCalledTimes(1);
+      expect(espolioService.salvarDivisao).not.toHaveBeenCalled();
     });
 
     it('recarregar apenas relê o estado e recalcula, sem alterar atribuicoes', () => {
       const atualizado = criarEspolio({ herdeiros: [filho('Ana', { id: 'h1' })], atribuicoes: [manual, travada] });
       vi.mocked(espolioService.getAtual).mockReturnValue(atualizado);
-      vi.mocked(calculoService.calcular).mockClear();
+      vi.mocked(calcularPartilhaUseCase.executar).mockClear();
       comp.formDivida.setValue({ descricao: 'Emprestimo', valor: 10 });
 
       comp.onSubmitDivida();
 
       expect(comp.espolio).toBe(atualizado);
-      expect(calculoService.calcular).toHaveBeenCalledWith(atualizado);
+      expect(calcularPartilhaUseCase.executar).toHaveBeenCalledWith(atualizado, { incluirSugestao: false });
       expect(atualizado.atribuicoes).toEqual([manual, travada]);
     });
 
@@ -1528,16 +1539,301 @@ describe('InventarioComponent', () => {
     });
   });
 
+  describe('Divisao (RF08-RF09)', () => {
+    const ana = filho('Ana', { id: 'f1' });
+    const bruno = filho('Bruno', { id: 'f2' });
+    const esposa = { ...conjuge('Esposa'), id: 'c1' };
+    const casa = { ...bemComum(400_000, 'b1'), id: 'b1' };
+    const testamentoAtrib: Atribuicao = {
+      bemId: 'b1', herdeiroId: 'f2', percentual: 10, naturezaConjuge: 'HERANCA', origem: 'TESTAMENTO', itemTestamentoId: 't1'
+    };
+
+    function preparar(atribuicoes: Atribuicao[] = []): void {
+      espolio = criarEspolio({ herdeiros: [ana, bruno], bens: [casa], atribuicoes });
+      vi.mocked(espolioService.getAtual).mockReturnValue(espolio);
+      vi.mocked(calcularPartilhaUseCase.executar).mockReturnValue({ resultado: {} as ResultadoCalculo, atribuicoes });
+      comp = criarComponente();
+      comp.ngOnInit();
+    }
+
+    function dragEventCom(payload: unknown): DragEvent {
+      const evento: TestDragEvent = {
+        preventDefault: vi.fn(),
+        dataTransfer: { getData: vi.fn(() => JSON.stringify(payload)) }
+      };
+      return evento as DragEvent;
+    }
+
+    it('inicializacao carrega atribuicoes persistidas sem gravar', () => {
+      preparar([testamentoAtrib]);
+
+      expect(divisaoService.getAtribuicoes()).toEqual([testamentoAtrib]);
+      expect(espolioService.salvarDivisao).not.toHaveBeenCalled();
+    });
+
+    it('clique abre o modal sem mutar e Escape cancela sem persistir', () => {
+      preparar();
+
+      comp.abrirModalAtribuicaoPorClique('b1');
+
+      expect(comp.pendingAtribuicao).toMatchObject({ bemId: 'b1', origem: 'clique', maxPercentual: 100 });
+      expect(divisaoService.getAtribuicoes()).toEqual([]);
+
+      comp.onEsc();
+
+      expect(comp.pendingAtribuicao).toBeNull();
+      expect(espolioService.salvarDivisao).not.toHaveBeenCalled();
+    });
+
+    it('confirmar atribuicao manual atualiza o servico e persiste uma unica vez', () => {
+      preparar();
+      comp.abrirModalAtribuicaoPorClique('b1');
+      comp.onDestinatarioChange('f1');
+      comp.percentualInput = 40;
+
+      comp.confirmarAtribuicao();
+
+      expect(divisaoService.getAtribuicoes()).toEqual([
+        { bemId: 'b1', herdeiroId: 'f1', percentual: 40, naturezaConjuge: 'HERANCA', origem: 'MANUAL' }
+      ]);
+      expect(espolioService.salvarDivisao).toHaveBeenCalledTimes(1);
+      expect(espolioService.salvarDivisao).toHaveBeenCalledWith(divisaoService.getAtribuicoes());
+      expect(comp.pendingAtribuicao).toBeNull();
+    });
+
+    it('sem destinatario ou com valor invalido nao persiste', () => {
+      preparar();
+      comp.abrirModalAtribuicaoPorClique('b1');
+
+      comp.confirmarAtribuicao();
+      expect(espolioService.salvarDivisao).not.toHaveBeenCalled();
+
+      comp.onDestinatarioChange('f1');
+      comp.valorInputInvalido = true;
+      comp.confirmarAtribuicao();
+
+      expect(espolioService.salvarDivisao).not.toHaveBeenCalled();
+      expect(divisaoService.getAtribuicoes()).toEqual([]);
+    });
+
+    it('bem totalmente atribuido nao abre o modal por clique', () => {
+      preparar([{ bemId: 'b1', herdeiroId: 'f1', percentual: 100, origem: 'MANUAL' }]);
+
+      comp.abrirModalAtribuicaoPorClique('b1');
+
+      expect(comp.pendingAtribuicao).toBeNull();
+    });
+
+    it('limita o percentual ao maximo disponivel considerando o testamento', () => {
+      preparar([testamentoAtrib]);
+      comp.abrirModalAtribuicaoPorClique('b1');
+      comp.onDestinatarioChange('f1');
+      comp.percentualInput = 500;
+
+      comp.confirmarAtribuicao();
+
+      expect(divisaoService.getPercentualTotal('b1')).toBe(100);
+      expect(divisaoService.getAtribuicoes().find(a => a.origem === 'MANUAL')?.percentual).toBe(90);
+    });
+
+    it('drop apenas abre a confirmacao e so muta ao confirmar, preservando a natureza do conjuge', () => {
+      espolio = criarEspolio({ temConjuge: true, regimeBens: 'comunhao_parcial', herdeiros: [esposa, ana], bens: [casa] });
+      vi.mocked(espolioService.getAtual).mockReturnValue(espolio);
+      comp = criarComponente();
+      comp.ngOnInit();
+
+      comp.onDropHerdeiro(dragEventCom({ origem: 'disponivel', bemId: 'b1' }), 'c1::MEACAO');
+
+      expect(comp.pendingAtribuicao).toMatchObject({ origem: 'drop', herdeiroId: 'c1', naturezaConjuge: 'MEACAO' });
+      expect(divisaoService.getAtribuicoes()).toEqual([]);
+      expect(espolioService.salvarDivisao).not.toHaveBeenCalled();
+
+      comp.confirmarAtribuicao();
+
+      expect(divisaoService.getAtribuicoes()).toEqual([
+        { bemId: 'b1', herdeiroId: 'c1', percentual: 100, naturezaConjuge: 'MEACAO', origem: 'MANUAL' }
+      ]);
+      expect(espolioService.salvarDivisao).toHaveBeenCalledTimes(1);
+    });
+
+    it('mover atribuicao remove a original somente na confirmacao e preserva a natureza', () => {
+      preparar([{ bemId: 'b1', herdeiroId: 'f1', percentual: 30, naturezaConjuge: 'HERANCA', origem: 'MANUAL' }]);
+
+      comp.onDropHerdeiro(
+        dragEventCom({ origem: 'atribuicao', bemId: 'b1', entidadeIdOriginal: 'f1', percentualOriginal: 30 }),
+        'f2'
+      );
+
+      expect(divisaoService.getAtribuicoesDoHerdeiro('f1')).toHaveLength(1);
+      expect(espolioService.salvarDivisao).not.toHaveBeenCalled();
+      expect(comp.pendingAtribuicao).toMatchObject({ isEditing: true, maxPercentual: 100 });
+
+      comp.confirmarAtribuicao();
+
+      expect(divisaoService.getAtribuicoesDoHerdeiro('f1')).toHaveLength(0);
+      expect(divisaoService.getAtribuicoesDoHerdeiro('f2')).toEqual([
+        { bemId: 'b1', herdeiroId: 'f2', percentual: 30, naturezaConjuge: 'HERANCA', origem: 'MANUAL' }
+      ]);
+      expect(espolioService.salvarDivisao).toHaveBeenCalledTimes(1);
+    });
+
+    it('edicao soma o percentual atual ao saldo disponivel', () => {
+      preparar([{ bemId: 'b1', herdeiroId: 'f1', percentual: 30, naturezaConjuge: 'HERANCA', origem: 'MANUAL' }]);
+
+      comp.abrirEdicaoAtribuicao('b1', 'f1', 30);
+
+      expect(comp.pendingAtribuicao).toMatchObject({ isEditing: true, maxPercentual: 100, entidadeIdOriginal: 'f1' });
+      expect(comp.percentualInput).toBe(30);
+    });
+
+    it('remover item manual preserva testamento e persiste uma vez', () => {
+      preparar([testamentoAtrib, { bemId: 'b1', herdeiroId: 'f1', percentual: 20, naturezaConjuge: 'HERANCA', origem: 'MANUAL' }]);
+
+      comp.removerItemHerdeiro('b1', 'f1', 'HERANCA');
+      comp.removerItemHerdeiro('b1', 'f2', 'HERANCA');
+
+      expect(divisaoService.getAtribuicoes()).toEqual([testamentoAtrib]);
+      expect(espolioService.salvarDivisao).toHaveBeenCalledTimes(2);
+    });
+
+    it('resetar preserva testamento e persiste uma vez', () => {
+      preparar([testamentoAtrib, { bemId: 'b1', herdeiroId: 'f1', percentual: 20, origem: 'MANUAL' }]);
+
+      comp.resetarDivisao();
+
+      expect(divisaoService.getAtribuicoes()).toEqual([testamentoAtrib]);
+      expect(espolioService.salvarDivisao).toHaveBeenCalledTimes(1);
+      expect(espolioService.salvarDivisao).toHaveBeenCalledWith([testamentoAtrib]);
+    });
+
+    it('sugerir delega ao use case com sugestao, atualiza o servico e nao grava por fora', () => {
+      preparar([testamentoAtrib]);
+      const sugeridas: Atribuicao[] = [
+        testamentoAtrib,
+        { bemId: 'b1', herdeiroId: 'f1', percentual: 45, naturezaConjuge: 'HERANCA', origem: 'MANUAL' },
+        { bemId: 'b1', herdeiroId: 'f2', percentual: 45, naturezaConjuge: 'HERANCA', origem: 'MANUAL' }
+      ];
+      vi.mocked(calcularPartilhaUseCase.executar).mockClear();
+      vi.mocked(calcularPartilhaUseCase.executar).mockReturnValue({ resultado: {} as ResultadoCalculo, atribuicoes: sugeridas });
+
+      comp.sugerirDivisao();
+
+      expect(calcularPartilhaUseCase.executar).toHaveBeenCalledTimes(1);
+      expect(calcularPartilhaUseCase.executar).toHaveBeenCalledWith(espolio, { incluirSugestao: true });
+      expect(divisaoService.getAtribuicoes()).toEqual(sugeridas);
+      expect(espolioService.salvarDivisao).not.toHaveBeenCalled();
+    });
+
+    describe('snapshot do espolio apos salvar a divisao', () => {
+      let atual: Espolio;
+
+      function prepararComSnapshotVivo(atribuicoes: Atribuicao[] = []): void {
+        preparar(atribuicoes);
+        atual = espolio;
+        vi.mocked(espolioService.getAtual).mockImplementation(() => atual);
+        vi.mocked(espolioService.salvarDivisao).mockImplementation(novas => {
+          atual = { ...atual, atribuicoes: [...novas] };
+        });
+      }
+
+      it('adicionar atribuicao manual atualiza temDivisaoManual', () => {
+        prepararComSnapshotVivo();
+        expect(comp.temDivisaoManual).toBe(false);
+
+        comp.abrirModalAtribuicaoPorClique('b1');
+        comp.onDestinatarioChange('f1');
+        comp.percentualInput = 40;
+        comp.confirmarAtribuicao();
+
+        expect(comp.espolio).toBe(atual);
+        expect(comp.temDivisaoManual).toBe(true);
+      });
+
+      it('remover a ultima atribuicao manual zera temDivisaoManual', () => {
+        prepararComSnapshotVivo([{ bemId: 'b1', herdeiroId: 'f1', percentual: 20, naturezaConjuge: 'HERANCA', origem: 'MANUAL' }]);
+        expect(comp.temDivisaoManual).toBe(true);
+
+        comp.removerItemHerdeiro('b1', 'f1', 'HERANCA');
+
+        expect(comp.espolio).toBe(atual);
+        expect(comp.temDivisaoManual).toBe(false);
+      });
+
+      it('resetar a divisao zera temDivisaoManual e preserva testamento', () => {
+        prepararComSnapshotVivo([testamentoAtrib, { bemId: 'b1', herdeiroId: 'f1', percentual: 20, origem: 'MANUAL' }]);
+        expect(comp.temDivisaoManual).toBe(true);
+
+        comp.resetarDivisao();
+
+        expect(comp.temDivisaoManual).toBe(false);
+        expect(comp.espolio?.atribuicoes).toEqual([testamentoAtrib]);
+      });
+    });
+
+    it('recarga apos mutacao estrutural carrega o snapshot atomico do state service', () => {
+      preparar([{ bemId: 'b1', herdeiroId: 'f1', percentual: 20, origem: 'MANUAL' }]);
+      comp.abrirModalAtribuicaoPorClique('b1');
+      const aposMutacao = criarEspolio({ herdeiros: [ana, bruno], bens: [casa], atribuicoes: [testamentoAtrib] });
+      vi.mocked(espolioService.getAtual).mockReturnValue(aposMutacao);
+      vi.mocked(calcularPartilhaUseCase.executar).mockReturnValue({ resultado: {} as ResultadoCalculo, atribuicoes: [testamentoAtrib] });
+      comp.formDivida.setValue({ descricao: 'Emprestimo', valor: 10 });
+
+      comp.onSubmitDivida();
+
+      expect(comp.pendingAtribuicao).toBeNull();
+      expect(divisaoService.getAtribuicoes()).toEqual([testamentoAtrib]);
+      expect(espolioService.salvarDivisao).not.toHaveBeenCalled();
+    });
+
+    it('bem parcialmente disponivel continua visivel acima de R$ 0,10 e some abaixo', () => {
+      preparar([{ bemId: 'b1', herdeiroId: 'f1', percentual: 99.99, origem: 'MANUAL' }]);
+      expect(comp.getBensDisponiveis().map(b => b.id)).toEqual(['b1']);
+
+      divisaoService.carregar([{ bemId: 'b1', herdeiroId: 'f1', percentual: 99.999995, origem: 'MANUAL' }]);
+      expect(comp.getBensDisponiveis()).toEqual([]);
+    });
+
+    it('itens de testamento aparecem com origem TESTAMENTO para a aba travar a edicao', () => {
+      preparar([testamentoAtrib]);
+
+      const itens = comp.getItensDaEntidade('f2');
+
+      expect(itens).toHaveLength(1);
+      expect(itens[0]).toMatchObject({ origem: 'TESTAMENTO', itemTestamentoId: 't1', percentual: 10 });
+    });
+
+    it('torna da meacao do conjuge e separada da torna da heranca', () => {
+      espolio = criarEspolio({ temConjuge: true, regimeBens: 'comunhao_parcial', herdeiros: [esposa, ana], bens: [casa] });
+      vi.mocked(espolioService.getAtual).mockReturnValue(espolio);
+      comp = criarComponente();
+      comp.ngOnInit();
+      divisaoService.carregar([
+        { bemId: 'b1', herdeiroId: 'c1', percentual: 50, naturezaConjuge: 'MEACAO', origem: 'MANUAL' },
+        { bemId: 'b1', herdeiroId: 'f1', percentual: 50, naturezaConjuge: 'HERANCA', origem: 'MANUAL' }
+      ]);
+
+      expect(comp.getItensDaEntidade('c1::MEACAO')).toHaveLength(1);
+      expect(comp.getItensDaEntidade('c1::HERANCA')).toHaveLength(0);
+      expect(comp.getValorDevidoEntidade('c1::MEACAO')).toBe(0);
+      expect(comp.getTotalRecebidoEntidade('c1::MEACAO')).toBe(200_000);
+    });
+  });
+
   describe('escopo da etapa', () => {
-    it('nao possui recursos de plano, PDF, exportacao, divisao, ITCMD, quotas, observacoes ou suporte', () => {
+    it('nao possui recursos de plano, PDF, exportacao, ITCMD, observacoes ou suporte', () => {
       const proibidos = [
         'planoService', 'isPro', 'abrirProBetaModal', 'gerarPdf', 'pdfOpcoes', 'confirmarGerarPdf',
-        'exportar', 'divisaoService', 'sugerirDivisao', 'resetarDivisao', 'pendingAtribuicao',
-        'itcmdPorDivisaoService', 'dadosItcmdPdf', 'getValorLiquidoCard', 'suporteWhatsAppUrl',
+        'exportar', 'itcmdPorDivisaoService', 'dadosItcmdPdf', 'suporteWhatsAppUrl',
         'onAdicionarObservacao', 'solicitarRemoverObservacao', 'origemResetDivisao'
       ];
       for (const nome of proibidos) {
         expect(Reflect.has(comp, nome), nome).toBe(false);
+      }
+    });
+
+    it('possui os recursos de Quotas e Divisao da Etapa 5', () => {
+      for (const nome of ['divisaoService', 'sugerirDivisao', 'resetarDivisao', 'pendingAtribuicao', 'getValorLiquidoCard']) {
+        expect(Reflect.has(comp, nome), nome).toBe(true);
       }
     });
   });

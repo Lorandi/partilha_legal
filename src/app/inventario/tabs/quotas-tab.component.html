@@ -1,0 +1,326 @@
+<section class="aba-secao quotas-secao">
+  @if (!resultado || resultado.quotas.length === 0 || espolio.bens.length === 0) {
+    <p class="vazio">
+      @if (!resultado || espolio.herdeiros.length === 0) { Nenhum herdeiro cadastrado. }
+      @else { Nenhum bem cadastrado. }
+    </p>
+  } @else {
+    <div class="quotas-topo-resumo">      
+      <div class="quotas-resumo" (mouseover)="ajustarTooltipResumo.emit($event)" (mouseout)="resetTooltipResumo.emit($event)">
+        <div class="resumo-grupo">
+          <span class="resumo-grupo-titulo">Base patrimonial</span>
+          <div class="resumo-grupo-cards">
+            <div class="resumo-item">
+              <span class="resumo-label">Patrimônio Bruto</span>
+              <span class="resumo-valor">{{ resultado.totalComum + resultado.totalParticular | currency:'BRL':'symbol':'1.2-2' }}</span>
+              <div class="resumo-tooltip">
+                @if (resultado.totalComum > 0) {
+                  <span class="resumo-tooltip-linha">Bens comuns <span class="resumo-tooltip-valor">{{ resultado.totalComum | currency:'BRL':'symbol':'1.2-2' }}</span></span>
+                }
+                @if (resultado.totalParticular > 0) {
+                  <span class="resumo-tooltip-linha">Bens particulares <span class="resumo-tooltip-valor">{{ resultado.totalParticular | currency:'BRL':'symbol':'1.2-2' }}</span></span>
+                }
+                <hr class="resumo-tooltip-sep">
+                <span class="resumo-tooltip-total">Patrimônio bruto <span>{{ resultado.totalComum + resultado.totalParticular | currency:'BRL':'symbol':'1.2-2' }}</span></span>
+              </div>
+            </div>
+
+            @if (resultado.meacao > 0) {
+              <div class="resumo-item resumo-destaque-mea">
+                <span class="resumo-label">Meação</span>
+                <span class="resumo-valor">−&nbsp;{{ resultado.meacao | currency:'BRL':'symbol':'1.2-2' }}</span>
+                <div class="resumo-tooltip">
+                  <span class="resumo-tooltip-nota">Calculada sobre o patrimônio bruto, antes das dívidas</span>
+                  @if (espolio.regimeBens === 'comunhao_parcial') {
+                    <span class="resumo-tooltip-linha">Bens comuns <span class="resumo-tooltip-valor">{{ resultado.totalComum | currency:'BRL':'symbol':'1.2-2' }}</span></span>
+                    <span class="resumo-tooltip-linha">÷ 2 <span class="resumo-tooltip-valor">{{ resultado.totalComum / 2 | currency:'BRL':'symbol':'1.2-2' }}</span></span>
+                  } @else if (espolio.regimeBens === 'comunhao_universal') {
+                    <span class="resumo-tooltip-linha">Patrimônio total <span class="resumo-tooltip-valor">{{ resultado.totalComum + resultado.totalParticular | currency:'BRL':'symbol':'1.2-2' }}</span></span>
+                    <span class="resumo-tooltip-linha">÷ 2 <span class="resumo-tooltip-valor">{{ (resultado.totalComum + resultado.totalParticular) / 2 | currency:'BRL':'symbol':'1.2-2' }}</span></span>
+                  }
+                  <hr class="resumo-tooltip-sep">
+                  <span class="resumo-tooltip-total">Meação <span>{{ resultado.meacao | currency:'BRL':'symbol':'1.2-2' }}</span></span>
+                </div>
+              </div>
+
+              <div class="resumo-item resumo-destaque-inv">
+                <span class="resumo-label">Pat. Inventariável</span>
+                <span class="resumo-valor">{{ resultado.patrimonioInventariavel | currency:'BRL':'symbol':'1.2-2' }}</span>
+                <div class="resumo-tooltip">
+                  <span class="resumo-tooltip-linha">Patrimônio bruto <span class="resumo-tooltip-valor">{{ resultado.totalComum + resultado.totalParticular | currency:'BRL':'symbol':'1.2-2' }}</span></span>
+                  <span class="resumo-tooltip-linha">(−) Meação <span class="resumo-tooltip-valor">{{ resultado.meacao | currency:'BRL':'symbol':'1.2-2' }}</span></span>
+                  <hr class="resumo-tooltip-sep">
+                  <span class="resumo-tooltip-total">Pat. Inventariável <span>{{ resultado.patrimonioInventariavel | currency:'BRL':'symbol':'1.2-2' }}</span></span>
+                  <span class="resumo-tooltip-nota">Base de cálculo sobre a qual incidem as dívidas</span>
+                </div>
+              </div>
+            }
+
+            @if (resultado.totalDividas > 0) {
+              <div class="resumo-item resumo-destaque-div">
+                <span class="resumo-label">Dívidas</span>
+                <span class="resumo-valor">−&nbsp;{{ resultado.totalDividas | currency:'BRL':'symbol':'1.2-2' }}</span>
+                <div class="resumo-tooltip">
+                  <span class="resumo-tooltip-linha">Dívidas <span class="resumo-tooltip-valor">{{ resultado.totalDividas | currency:'BRL':'symbol':'1.2-2' }}</span></span>
+                  <span class="resumo-tooltip-nota">Deduzidas do Patrimônio Inventariável</span>
+                  <hr class="resumo-tooltip-sep">
+                  <span class="resumo-tooltip-total">Total <span>{{ resultado.totalDividas | currency:'BRL':'symbol':'1.2-2' }}</span></span>
+                </div>
+              </div>
+            }
+
+            <div class="resumo-item resumo-destaque-liq">
+              <span class="resumo-label">Pat. Líquido</span>
+              <span class="resumo-valor">{{ resultado.heranca | currency:'BRL':'symbol':'1.2-2' }}</span>
+              <div class="resumo-tooltip">
+                <span class="resumo-tooltip-linha">Pat. Inventariável <span class="resumo-tooltip-valor">{{ resultado.patrimonioInventariavel | currency:'BRL':'symbol':'1.2-2' }}</span></span>
+                @if (resultado.totalDividas > 0) {
+                  <span class="resumo-tooltip-linha">(−) Dívidas <span class="resumo-tooltip-valor">{{ resultado.totalDividas | currency:'BRL':'symbol':'1.2-2' }}</span></span>
+                }
+                <hr class="resumo-tooltip-sep">
+                <span class="resumo-tooltip-total">Pat. Líquido (Herança) <span>{{ resultado.heranca | currency:'BRL':'symbol':'1.2-2' }}</span></span>
+                <span class="resumo-tooltip-nota">Base de cálculo da legítima e parte disponível</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="resumo-linha-inferior">
+          <div class="resumo-grupo">
+            <span class="resumo-grupo-titulo">Herança e distribuição</span>
+            <div class="resumo-grupo-cards">
+              <div class="resumo-item resumo-destaque-her">
+                <span class="resumo-label">Herança</span>
+                <span class="resumo-valor">{{ resultado.heranca | currency:'BRL':'symbol':'1.2-2' }}</span>
+                <div class="resumo-tooltip">
+                  <span class="resumo-tooltip-linha">Patrimônio bruto <span class="resumo-tooltip-valor">{{ resultado.totalComum + resultado.totalParticular | currency:'BRL':'symbol':'1.2-2' }}</span></span>
+                  @if (resultado.meacao > 0) {
+                    <span class="resumo-tooltip-linha">(−) Meação <span class="resumo-tooltip-valor">{{ resultado.meacao | currency:'BRL':'symbol':'1.2-2' }}</span></span>
+                  }
+                  @if (resultado.totalDividas > 0) {
+                    <span class="resumo-tooltip-linha">(−) Dívidas <span class="resumo-tooltip-valor">{{ resultado.totalDividas | currency:'BRL':'symbol':'1.2-2' }}</span></span>
+                  }
+                  <hr class="resumo-tooltip-sep">
+                  <span class="resumo-tooltip-total">Herança líquida <span>{{ resultado.heranca | currency:'BRL':'symbol':'1.2-2' }}</span></span>
+                </div>
+              </div>
+
+              @if (resultado.totalColacoes > 0) {
+                <div class="resumo-item resumo-destaque-col">
+                  <span class="resumo-label">Colações</span>
+                  <span class="resumo-valor">+&nbsp;{{ resultado.totalColacoes | currency:'BRL':'symbol':'1.2-2' }}</span>
+                  <div class="resumo-tooltip">
+                    <span class="resumo-tooltip-linha">Doações em vida <span class="resumo-tooltip-valor">{{ resultado.totalColacoes | currency:'BRL':'symbol':'1.2-2' }}</span></span>
+                    <span class="resumo-tooltip-nota">Adicionadas de volta à herança para igualar as quotas</span>
+                  </div>
+                </div>
+              }
+
+              @if (resultado.totalColacoes > 0) {
+                <div class="resumo-item resumo-destaque-col-ajustado">
+                  <span class="resumo-label">Pat. ajustado</span>
+                  <span class="resumo-valor">{{ resultado.patrimonioAjustado | currency:'BRL':'symbol':'1.2-2' }}</span>
+                  <div class="resumo-tooltip">
+                    <span class="resumo-tooltip-linha">Herança líquida <span class="resumo-tooltip-valor">{{ resultado.heranca | currency:'BRL':'symbol':'1.2-2' }}</span></span>
+                    <span class="resumo-tooltip-linha">(+) Colações <span class="resumo-tooltip-valor">{{ resultado.totalColacoes | currency:'BRL':'symbol':'1.2-2' }}</span></span>
+                    <hr class="resumo-tooltip-sep">
+                    <span class="resumo-tooltip-total">Base das quotas <span>{{ resultado.patrimonioAjustado | currency:'BRL':'symbol':'1.2-2' }}</span></span>
+                  </div>
+                </div>
+              }
+
+              <div class="resumo-item">
+                <span class="resumo-label">Legítima</span>
+                <span class="resumo-valor">{{ resultado.legitima | currency:'BRL':'symbol':'1.2-2' }}</span>
+                <div class="resumo-tooltip">
+                  @if (mostrarTooltipSemLegitimaColateral()) {
+                    <span class="resumo-tooltip-nota">Na sucessão colateral não há herdeiros necessários, portanto não existe legítima (Art. 1.845 CC).</span>
+                  } @else {
+                    <span class="resumo-tooltip-linha">Herança líquida <span class="resumo-tooltip-valor">{{ resultado.heranca | currency:'BRL':'symbol':'1.2-2' }}</span></span>
+                    <span class="resumo-tooltip-linha">÷ 2 <span class="resumo-tooltip-valor">{{ resultado.heranca / 2 | currency:'BRL':'symbol':'1.2-2' }}</span></span>
+                    @if (resultado.totalColacoes > 0) {
+                      <span class="resumo-tooltip-linha">(+) Colações <span class="resumo-tooltip-valor">{{ resultado.totalColacoes | currency:'BRL':'symbol':'1.2-2' }}</span></span>
+                    }
+                    <hr class="resumo-tooltip-sep">
+                    <span class="resumo-tooltip-total">Legítima <span>{{ resultado.legitima | currency:'BRL':'symbol':'1.2-2' }}</span></span>
+                    <span class="resumo-tooltip-nota">Porção reservada aos herdeiros necessários (Art. 1.846 CC)</span>
+                  }
+                </div>
+              </div>
+
+              <div class="resumo-item">
+                <span class="resumo-label">Saldo Parte Disponível</span>
+                <span class="resumo-valor" [class.resumo-valor-alerta]="getSaldoDisponivel() < 0">{{ getSaldoDisponivel() | currency:'BRL':'symbol':'1.2-2' }}</span>
+                @if (getSaldoDisponivel() < 0) {
+                  <span class="resumo-alerta-ajuste">Necessário ajuste manual no testamento.</span>
+                }
+                <div class="resumo-tooltip">
+                  @if (mostrarTooltipSemLegitimaColateral()) {
+                    <span class="resumo-tooltip-nota">Na sucessão colateral toda a herança líquida pode ser distribuída via testamento.</span>
+                    <hr class="resumo-tooltip-sep">
+                    <span class="resumo-tooltip-total">Parte disponível (100%) <span>{{ resultado.parteDisponivel | currency:'BRL':'symbol':'1.2-2' }}</span></span>
+                  } @else {
+                    <span class="resumo-tooltip-linha">Herança líquida <span class="resumo-tooltip-valor">{{ resultado.heranca | currency:'BRL':'symbol':'1.2-2' }}</span></span>
+                    <span class="resumo-tooltip-linha">÷ 2</span>
+                    @if (resultado.totalColacoes > 0) {
+                      <span class="resumo-tooltip-nota">Colações não elevam a parte disponível</span>
+                    }
+                    <hr class="resumo-tooltip-sep">
+                    <span class="resumo-tooltip-total">Parte disponível <span>{{ resultado.parteDisponivel | currency:'BRL':'symbol':'1.2-2' }}</span></span>
+                    <span class="resumo-tooltip-nota">Porção que pode ser distribuída livremente via testamento (Art. 1.789 CC)</span>
+                  }
+                  @if (resultado.testamentoDistribuido > 0) {
+                    <span class="resumo-tooltip-linha" style="margin-top:4px">Distribuído <span class="resumo-tooltip-valor">{{ resultado.testamentoDistribuido | currency:'BRL':'symbol':'1.2-2' }}</span></span>
+                    <span class="resumo-tooltip-linha">Saldo <span class="resumo-tooltip-valor">{{ resultado.parteDisponivel - resultado.testamentoDistribuido | currency:'BRL':'symbol':'1.2-2' }}</span></span>
+                  }
+                </div>
+              </div>
+
+              <div class="resumo-item resumo-destaque-massa">
+                <span class="resumo-label">Massa Partilhável</span>
+                <span class="resumo-valor" [class.cq-negativo]="getMassaPartilhavel() < 0">{{ getMassaPartilhavel() | currency:'BRL':'symbol':'1.2-2' }}</span>
+                <div class="resumo-tooltip">
+                  @if (resultado.herancaComumLiq > 0 && resultado.herancaParticularLiq > 0) {
+                    <span class="resumo-tooltip-linha">% Bens Comuns <span class="resumo-tooltip-valor">{{ getMassaComumPct() | number:'1.2-2' }}%</span></span>
+                    <span class="resumo-tooltip-linha">% Bens Particulares <span class="resumo-tooltip-valor">{{ getMassaParticularPct() | number:'1.2-2' }}%</span></span>
+                    <hr class="resumo-tooltip-sep">
+                  }
+                  <span class="resumo-tooltip-total">Massa Partilhável <span>{{ getMassaPartilhavel() | currency:'BRL':'symbol':'1.2-2' }}</span></span>
+                  <span class="resumo-tooltip-nota">Soma da parte Legítima e saldo da parte Disponível.</span>
+                  <span class="resumo-tooltip-nota">É a base efetiva da partilha.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="quotas-linha">
+      <div class="quotas-coluna quotas-coluna-herdeiros">
+        <h4 class="quotas-sublista-titulo">Quotas por herdeiro</h4>
+        @if (resultado.avisoDivergencia) {
+          <div class="aviso">Alguns herdeiros foram desconsiderados conforme a ordem de vocação hereditária.</div>
+        }
+        <div class="lista">
+          @for (q of resultado.quotas; track q.herdeiro.id) {
+            <div class="card card-quota">
+              <!-- HEADER: nome + total -->
+              <div class="cq-header">
+                <div class="cq-identidade">
+                  <span class="cq-nome">{{ q.herdeiro.nome }}</span>
+                  <span class="cq-parentesco">{{ q.herdeiro.parentesco }}</span>
+                </div>
+                <div class="cq-total-bloco">
+                  <span class="cq-total-label">Total a receber</span>
+                  <span class="cq-total-valor">{{ getValorLiquidoCard(q) | currency:'BRL':'symbol':'1.2-2' }}</span>
+                </div>
+              </div>
+
+              <hr class="cq-divider">
+
+              <!-- HERANÇA BASE -->
+              <div class="cq-section">
+                @if (q.meacao !== undefined) {
+                  @if (q.meacao > 0) {
+                    <div class="cq-row">
+                      <span class="cq-row-label">Meação</span>
+                      <span class="cq-row-valor">{{ q.meacao | currency:'BRL':'symbol':'1.2-2' }}</span>
+                    </div>
+                  }
+                  @if (q.valorHeranca !== undefined && q.valorHeranca > 0) {
+                    <div class="cq-row">
+                      <span class="cq-row-label cq-her-wrapper">
+                        Herança{{ q.valorColacao > 0 ? ' (teórica)' : '' }}
+                        <span class="cq-her-tooltip">
+                          <span class="cq-her-linha">
+                            <span>% Massa Partilhável</span>
+                            <span class="cq-her-val">{{ getPctHerancaSobreMassaPartilhavel(q) | number:'1.6-6' }}%</span>
+                          </span>
+                          @if (resultado.herancaComumLiq > 0) {
+                            <span class="cq-her-linha">
+                              <span>% Bens Comuns</span>
+                              <span class="cq-her-val">{{ getPctHerancaSobreComum(q) | number:'1.6-6' }}%</span>
+                            </span>
+                          }
+                          @if (resultado.herancaParticularLiq > 0) {
+                            <span class="cq-her-linha">
+                              <span>% Bens Particulares</span>
+                              <span class="cq-her-val">{{ getPctHerancaSobreParticular(q) | number:'1.6-6' }}%</span>
+                            </span>
+                          }
+                        </span>
+                      </span>
+                      <span class="cq-row-valor">{{ q.valorHeranca | currency:'BRL':'symbol':'1.2-2' }}</span>
+                    </div>
+                  }
+                } @else {
+                  <div class="cq-row">
+                    <span class="cq-row-label cq-her-wrapper">
+                      Herança base{{ q.valorColacao > 0 ? ' (teórica)' : '' }}
+                      <span class="cq-her-tooltip">
+                        <span class="cq-her-linha">
+                          <span>% Massa Partilhável</span>
+                          <span class="cq-her-val">{{ getPctHerancaSobreMassaPartilhavel(q) | number:'1.6-6' }}%</span>
+                        </span>
+                        @if (resultado.herancaComumLiq > 0) {
+                          <span class="cq-her-linha">
+                            <span>% Bens Comuns</span>
+                            <span class="cq-her-val">{{ getPctHerancaSobreComum(q) | number:'1.6-6' }}%</span>
+                          </span>
+                        }
+                        @if (resultado.herancaParticularLiq > 0) {
+                          <span class="cq-her-linha">
+                            <span>% Bens Particulares</span>
+                            <span class="cq-her-val">{{ getPctHerancaSobreParticular(q) | number:'1.6-6' }}%</span>
+                          </span>
+                        }
+                      </span>
+                    </span>
+                    <span class="cq-row-valor">{{ (q.valorColacao > 0 ? q.quotaTeorica : q.valor) | currency:'BRL':'symbol':'1.2-2' }}</span>
+                  </div>
+                }
+              </div>
+
+              <!-- AJUSTES -->
+              @if (q.valorColacao > 0 || q.valorTestamento > 0 || q.valorDevido > 0) {
+                <div class="cq-section">
+                  <span class="cq-section-titulo">Ajustes</span>
+                  @if (q.valorColacao > 0) {
+                    <div class="cq-row">
+                      <span class="cq-row-label">Colação</span>
+                      <span class="cq-row-valor cq-negativo">− {{ q.valorColacao | currency:'BRL':'symbol':'1.2-2' }}</span>
+                    </div>
+                  }
+                  @if (q.valorTestamento > 0) {
+                    <div class="cq-row">
+                      <span class="cq-row-label">Testamento</span>
+                      <span class="cq-row-valor cq-positivo">+ {{ q.valorTestamento | currency:'BRL':'symbol':'1.2-2' }}</span>
+                    </div>
+                  }
+                  @if (q.valorDevido > 0) {
+                    <div class="cq-row">
+                      <span class="cq-row-label">Devolução por colação</span>
+                      <span class="cq-row-valor cq-negativo">− {{ q.valorDevido | currency:'BRL':'symbol':'1.2-2' }}</span>
+                    </div>
+                  }
+                </div>
+              }
+
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="quotas-coluna quotas-coluna-lateral">
+        <div class="quotas-coluna-pizza">
+          <h3 class="secao-titulo">Distribuição</h3>
+          <p class="pizza-subtexto">Proporção sobre a partilha</p>
+          <app-quotas-pie-chart
+            [quotas]="resultado.quotas">
+          </app-quotas-pie-chart>
+        </div>
+      </div>
+    </div>
+  }
+</section>
