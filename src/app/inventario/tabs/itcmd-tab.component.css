@@ -1,0 +1,427 @@
+.itcmd-aviso {
+  color: #6b7280;
+  font-size: 0.95rem;
+  margin: 1.5rem 0;
+}
+
+.itcmd-lista-herdeiros {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.itcmd-herdeiro-card {
+  background: #fff;
+  border: 1px solid rgba(184, 149, 74, 0.3);
+  border-top: 3px solid #1e2a4a;
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+}
+
+.itcmd-herdeiro-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 0.75rem;
+}
+
+.itcmd-herdeiro-nome {
+  font-weight: 600;
+  color: #2c3a5c;
+  font-size: 1rem;
+  align-self: center;
+}
+
+.itcmd-total-bloco {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  flex-shrink: 0;
+}
+
+.itcmd-total-label {
+  font-size: 0.675rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #2c3a5c;
+}
+
+.itcmd-herdeiro-total {
+  font-weight: 700;
+  font-size: 1.375rem;
+  color: #c0392b;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.itcmd-herdeiro-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
+  background: #f9fafb;
+  border-radius: 4px;
+}
+
+.itcmd-herdeiro-pendente-label {
+  font-size: 0.82rem;
+  color: #d97706;
+  font-style: italic;
+}
+
+.itcmd-sem-tributacao {
+  font-size: 0.88rem;
+  color: #9ca3af;
+  margin: 0;
+}
+
+.itcmd-blocos-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  table-layout: fixed;
+}
+
+.itcmd-blocos-tabela th:nth-child(1) { width: 12%; }
+.itcmd-blocos-tabela th:nth-child(2) { width: 32%; }
+.itcmd-blocos-tabela th:nth-child(3) { width: 26%; }
+.itcmd-blocos-tabela th:nth-child(4) { width: 30%; }
+
+.itcmd-blocos-tabela thead {
+  background: #f4efe6;
+}
+
+.itcmd-blocos-tabela th {
+  text-align: center;
+  font-weight: 600;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #2c3a5c;
+  border-bottom: 1px solid rgba(184, 149, 74, 0.3);
+  padding: 0.4rem 0.5rem;
+}
+
+.itcmd-blocos-tabela td {
+  text-align: center;
+  padding: 0.3rem 0.5rem;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.valor-imposto {
+  color: #c0392b;
+  font-weight: 600;
+}
+
+/* ── Tooltip de faixas da alíquota ────────────────────────────────────────── */
+
+.itcmd-aliquota-wrapper {
+  position: relative;
+  display: inline-block;
+  cursor: help;
+}
+
+.itcmd-aliquota-valor {
+  border-bottom: 1px dashed #6b7280;
+  padding-bottom: 1px;
+}
+
+.itcmd-tooltip-faixas {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #1e2a4a;
+  color: #fff;
+  border-radius: 8px;
+  padding: 0.5rem 0.65rem;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  white-space: nowrap;
+  z-index: 20;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.itcmd-aliquota-wrapper:hover .itcmd-tooltip-faixas,
+.itcmd-aliquota-wrapper:focus-within .itcmd-tooltip-faixas {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.itcmd-tooltip-faixas::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: #1e2a4a;
+}
+
+.itcmd-tooltip-linha {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+@media (max-width: 480px) {
+  .itcmd-tooltip-faixas {
+    white-space: normal;
+    min-width: 0;
+    max-width: 90vw;
+    left: auto;
+    right: 0;
+    transform: none;
+  }
+
+  .itcmd-tooltip-faixas::after {
+    left: auto;
+    right: 16px;
+    transform: none;
+  }
+}
+
+.itcmd-cabecalho {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.75rem;
+}
+
+.itcmd-link-aliquotas {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #2563eb;
+  font-size: 0.85rem;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.itcmd-link-aliquotas:hover {
+  color: #1d4ed8;
+}
+
+/* ── Modal ────────────────────────────────────────────────────────────────── */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 1rem;
+}
+
+.modal-caixa {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+  width: 100%;
+  max-width: 860px;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.modal-cabecalho {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid rgba(184, 149, 74, 0.3);
+  background: #f4efe6;
+  flex-shrink: 0;
+}
+
+.modal-titulo {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #2c3a5c;
+  margin: 0;
+}
+
+.modal-fechar {
+  background: none;
+  border: none;
+  font-size: 1.1rem;
+  cursor: pointer;
+  color: #6b7280;
+  line-height: 1;
+  padding: 0.25rem 0.4rem;
+  border-radius: 4px;
+}
+
+.modal-fechar:hover {
+  background: rgba(0, 0, 0, 0.08);
+  color: #1e2a4a;
+}
+
+.modal-corpo {
+  overflow-y: auto;
+  padding: 1rem 1.25rem;
+  flex: 1;
+}
+
+.modal-nota {
+  font-size: 0.78rem;
+  color: #9ca3af;
+  margin-top: 0.75rem;
+  margin-bottom: 0;
+}
+
+/* ── Tabela de alíquotas ──────────────────────────────────────────────────── */
+
+.aliquotas-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.aliquotas-tabela thead {
+  background: #f4efe6;
+  position: sticky;
+  top: 0;
+}
+
+.aliquotas-tabela th {
+  text-align: left;
+  font-weight: 600;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #2c3a5c;
+  border-bottom: 2px solid rgba(184, 149, 74, 0.4);
+  padding: 0.4rem 0.6rem;
+}
+
+.aliquotas-tabela td {
+  padding: 0.35rem 0.6rem;
+  border-bottom: 1px solid #f3f4f6;
+  vertical-align: top;
+}
+
+.aliquotas-tabela tr:hover td {
+  background: #fafaf9;
+}
+
+.linha-indexador-provisorio td {
+  background: #fffbeb;
+}
+
+.linha-indexador-provisorio:hover td {
+  background: #fef3c7;
+}
+
+.cel-uf {
+  font-weight: 700;
+  color: #1e2a4a;
+  width: 4%;
+  white-space: nowrap;
+}
+
+.cel-tipo {
+  width: 14%;
+  white-space: nowrap;
+  color: #374151;
+}
+
+.cel-indexador {
+  width: 28%;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.indexador-nome {
+  font-weight: 600;
+  color: #2c3a5c;
+}
+
+.indexador-valor {
+  color: #374151;
+  font-size: 0.82rem;
+}
+
+.indexador-vigencia {
+  color: #9ca3af;
+  font-size: 0.78rem;
+}
+
+.indexador-aviso {
+  color: #d97706;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: help;
+}
+
+.indexador-ausente {
+  color: #9ca3af;
+  font-size: 0.82rem;
+}
+
+.cel-faixas {
+  width: 54%;
+}
+
+.lista-faixas {
+  margin: 0;
+  padding-left: 1.1rem;
+  list-style: decimal;
+  font-size: 0.82rem;
+  color: #374151;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+@media (max-width: 480px) {
+  .itcmd-herdeiro-header {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .itcmd-total-bloco {
+    align-items: flex-start;
+  }
+
+  .modal-caixa {
+    max-height: 92vh;
+  }
+
+  .aliquotas-tabela th:nth-child(2),
+  .aliquotas-tabela td:nth-child(2) {
+    display: none;
+  }
+
+  .cel-indexador {
+    width: auto;
+  }
+
+  .cel-faixas {
+    width: auto;
+  }
+}
+
+.itcmd-aviso-estimativa {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #92400e;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  border-radius: 8px;
+}

@@ -1,4 +1,4 @@
-import { ApplicationConfig, inject, provideBrowserGlobalErrorListeners, provideAppInitializer, LOCALE_ID } from '@angular/core';
+import { ApplicationConfig, provideBrowserGlobalErrorListeners, LOCALE_ID } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { registerLocaleData } from '@angular/common';
 import localePtBr from '@angular/common/locales/pt';
@@ -26,6 +26,5 @@ export const appConfig: ApplicationConfig = {
     }),
     provideFirestore(() => getFirestore()),
     { provide: ITCMD_PARAMETROS, useExisting: ItcmdParametrosRepository },
-    provideAppInitializer(() => inject(ItcmdParametrosRepository).carregar()),
   ]
 };

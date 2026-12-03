@@ -1,17 +1,27 @@
 // @vitest-environment jsdom
 import '@angular/compiler';
+import { inject, Injector, ɵresolveComponentResources as resolveComponentResources } from '@angular/core';
+import { getTestBed, TestBed, type ComponentFixture } from '@angular/core/testing';
+import { BrowserTestingModule, platformBrowserTesting } from '@angular/platform-browser/testing';
 import { FormBuilder } from '@angular/forms';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EspolioStateService } from '../application/espolio-state.service';
 import type { Atribuicao, Espolio, Herdeiro } from '../domain/entities/espolio.types';
 import type { ResultadoCalculo } from '../domain/calculo/calculo.service';
+import { CalculoService } from '../domain/calculo/calculo.service';
+import { ITCMD_PARAMETROS } from '../domain/itcmd/itcmd-parametros.port';
+import { ItcmdParametrosRepository } from '../infrastructure/itcmd-parametros.repository';
 import { CalcularPartilhaUseCase } from '../application/calcular-partilha/calcular-partilha.use-case';
 import { DivisaoService } from '../application/divisao/divisao.service';
-import { criarEspolio, filho, neto, sobrinho, tio, primo, conjuge, bemComum, bemParticular, divida, itemTestamento } from '../test-helpers';
+import { criarEspolio, colacao, filho, neto, sobrinho, tio, primo, conjuge, bemComum, bemParticular, divida, itemTestamento } from '../test-helpers';
+import { ItcmdPorDivisaoService } from '../domain/itcmd/itcmd-por-divisao.service';
+import type { ResultadoItcmdPorDivisao } from '../domain/itcmd/itcmd-por-divisao.service';
 import { InventarioComponent } from './inventario.component';
 
 type TestDragEvent = Pick<DragEvent, 'preventDefault'> & { dataTransfer: { getData(formato: string): string } | null };
+
+const itcmdFake: ResultadoItcmdPorDivisao = { divisaoCompleta: true, herdeiros: [] };
 
 function createActivatedRouteMock(params: Record<string, string | null> = {}): ActivatedRoute {
   return { snapshot: { queryParamMap: convertToParamMap(params) } } as ActivatedRoute;
@@ -42,6 +52,7 @@ describe('InventarioComponent', () => {
   >;
   let calcularPartilhaUseCase: Pick<CalcularPartilhaUseCase, 'executar'>;
   let divisaoService: DivisaoService;
+  let itcmdPorDivisaoService: Pick<ItcmdPorDivisaoService, 'calcular'>;
   let router: Pick<Router, 'navigate'>;
 
   function criarComponente(rota: ActivatedRoute = createActivatedRouteMock()): InventarioComponent {
@@ -51,7 +62,8 @@ describe('InventarioComponent', () => {
       divisaoService,
       calcularPartilhaUseCase as CalcularPartilhaUseCase,
       router as Router,
-      rota
+      rota,
+      itcmdPorDivisaoService as ItcmdPorDivisaoService
     );
   }
 
@@ -92,6 +104,7 @@ describe('InventarioComponent', () => {
       executar: vi.fn(() => ({ resultado: {} as ResultadoCalculo, atribuicoes: [] }))
     };
     divisaoService = new DivisaoService();
+    itcmdPorDivisaoService = { calcular: vi.fn(() => itcmdFake) };
 
     router = { navigate: vi.fn() };
 
@@ -1279,12 +1292,13 @@ describe('InventarioComponent', () => {
       expect(calcularPartilhaUseCase.executar).toHaveBeenCalledWith(espolio, { incluirSugestao: false });
     });
 
-    it('expoe exatamente as abas Herdeiros, Bens, Quotas e Divisao', () => {
+    it('expoe exatamente as abas Herdeiros, Bens, Quotas, Divisao e ITCMD', () => {
       expect(comp.abas).toEqual([
         { id: 'herdeiros', label: 'Herdeiros' },
         { id: 'bens', label: 'Bens' },
         { id: 'quotas', label: 'Quotas' },
-        { id: 'divisao', label: 'Divisão' }
+        { id: 'divisao', label: 'Divisão' },
+        { id: 'itcmd', label: 'ITCMD' }
       ]);
       expect(comp.abaAtiva).toBe('herdeiros');
     });
@@ -1819,12 +1833,168 @@ describe('InventarioComponent', () => {
     });
   });
 
+  describe('Relatorio (RF11)', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
+
+    it('possui exatamente sete opcoes, todas ativas por padrao, sem observacoes', () => {
+      expect(Object.keys(comp.relatorioOpcoes).sort()).toEqual([
+        'bensEspolio', 'colacoes', 'dividasEspolio', 'itcmd', 'partilhaPorHerdeiro', 'resumoFinanceiro', 'testamento'
+      ]);
+      expect(Object.values(comp.relatorioOpcoes).every(v => v)).toBe(true);
+      expect(comp.relatorioCompleto).toBe(true);
+      expect(comp.mostrarModalRelatorio).toBe(false);
+    });
+
+    it('selecao completa marca e desmarca todas as opcoes', () => {
+      comp.toggleRelatorioCompleto(false);
+      expect(Object.values(comp.relatorioOpcoes).every(v => !v)).toBe(true);
+      expect(comp.relatorioCompleto).toBe(false);
+
+      comp.atualizarOpcaoRelatorio('itcmd', true);
+      expect(comp.relatorioCompleto).toBe(false);
+
+      comp.toggleRelatorioCompleto(true);
+      expect(comp.relatorioCompleto).toBe(true);
+    });
+
+    it('o seletor nao altera os dados do inventario', () => {
+      const antes = JSON.stringify(espolio);
+
+      comp.abrirRelatorio();
+      comp.atualizarOpcaoRelatorio('bensEspolio', false);
+      comp.toggleRelatorioCompleto(false);
+
+      expect(JSON.stringify(espolio)).toBe(antes);
+      expect(espolioService.salvarDivisao).not.toHaveBeenCalled();
+    });
+
+    it('abrir, cancelar, overlay e Escape fecham o modal sem imprimir', () => {
+      vi.useFakeTimers();
+      const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
+
+      comp.abrirRelatorio();
+      expect(comp.mostrarModalRelatorio).toBe(true);
+      comp.fecharModalRelatorio();
+      expect(comp.mostrarModalRelatorio).toBe(false);
+
+      comp.abrirRelatorio();
+      const overlay = document.createElement('div');
+      overlay.classList.add('overlay');
+      comp.onOverlayRelatorioClick(eventoComAlvo(overlay));
+      expect(comp.mostrarModalRelatorio).toBe(false);
+
+      comp.abrirRelatorio();
+      comp.onOverlayRelatorioClick(eventoComAlvo(document.createElement('div')));
+      expect(comp.mostrarModalRelatorio).toBe(true);
+
+      comp.onEsc();
+      expect(comp.mostrarModalRelatorio).toBe(false);
+
+      vi.runAllTimers();
+      expect(print).not.toHaveBeenCalled();
+    });
+
+    it('Escape fecha a confirmacao de exclusao antes do modal de relatorio', () => {
+      comp.abrirRelatorio();
+      comp.confirmacaoExclusao = { tipo: 'bem', id: 'b1', titulo: 't', mensagem: 'm', detalhes: [] };
+
+      comp.onEsc();
+
+      expect(comp.confirmacaoExclusao).toBeNull();
+      expect(comp.mostrarModalRelatorio).toBe(true);
+    });
+
+    it('confirmar fecha o modal e imprime exatamente uma vez depois do DOM atualizar', () => {
+      vi.useFakeTimers();
+      const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
+      comp.abrirRelatorio();
+
+      comp.confirmarGerarRelatorio();
+
+      expect(comp.mostrarModalRelatorio).toBe(false);
+      expect(print).not.toHaveBeenCalled();
+
+      vi.runAllTimers();
+      vi.runAllTimers();
+
+      expect(print).toHaveBeenCalledTimes(1);
+    });
+
+    it('altera o titulo durante a impressao e o restaura em sucesso', () => {
+      vi.useFakeTimers();
+      document.title = 'Original';
+      comp.espolio = criarEspolio({ nomeCalculo: 'Inventario Silva' });
+      let tituloDuranteImpressao = '';
+      vi.spyOn(window, 'print').mockImplementation(() => { tituloDuranteImpressao = document.title; });
+
+      comp.confirmarGerarRelatorio();
+      vi.runAllTimers();
+
+      expect(tituloDuranteImpressao).toBe('Partilha Legal - Inventario Silva');
+      expect(document.title).toBe('Original');
+    });
+
+    it('restaura o titulo mesmo se window.print lancar erro', () => {
+      vi.useFakeTimers();
+      document.title = 'Original';
+      vi.spyOn(window, 'print').mockImplementation(() => { throw new Error('falha de impressao'); });
+
+      comp.confirmarGerarRelatorio();
+
+      expect(() => vi.runAllTimers()).toThrow('falha de impressao');
+      expect(document.title).toBe('Original');
+    });
+
+    it('dadosItcmdRelatorio e nulo sem estado e calculado pelo servico com estado completo', () => {
+      comp.resultado = null;
+      expect(comp.dadosItcmdRelatorio).toBeNull();
+      expect(itcmdPorDivisaoService.calcular).not.toHaveBeenCalled();
+
+      comp.espolio = null;
+      comp.resultado = {} as ResultadoCalculo;
+      expect(comp.dadosItcmdRelatorio).toBeNull();
+
+      comp.espolio = espolio;
+      divisaoService.carregar([{ bemId: 'b1', herdeiroId: 'h1', percentual: 100, origem: 'MANUAL' }]);
+
+      expect(comp.dadosItcmdRelatorio).toBe(itcmdFake);
+      expect(itcmdPorDivisaoService.calcular).toHaveBeenCalledWith(espolio, comp.resultado, divisaoService.getAtribuicoes());
+    });
+
+    it('a aba ITCMD abre diretamente, sem modal intermediario', () => {
+      comp.selecionarAba('itcmd');
+
+      expect(comp.abaAtiva).toBe('itcmd');
+    });
+
+    it('divisao manual alterada chega ao calculo de ITCMD sem recarregar', () => {
+      espolio = criarEspolio({ herdeiros: [filho('Ana', { id: 'f1' })], bens: [{ ...bemComum(100_000, 'b1'), id: 'b1' }] });
+      vi.mocked(espolioService.getAtual).mockReturnValue(espolio);
+      comp = criarComponente();
+      comp.ngOnInit();
+      comp.abrirModalAtribuicaoPorClique('b1');
+      comp.onDestinatarioChange('f1');
+      comp.percentualInput = 60;
+      comp.confirmarAtribuicao();
+
+      void comp.dadosItcmdRelatorio;
+
+      const atribuicoesUsadas = vi.mocked(itcmdPorDivisaoService.calcular).mock.calls.at(-1)?.[2];
+      expect(atribuicoesUsadas).toEqual(divisaoService.getAtribuicoes());
+      expect(atribuicoesUsadas?.[0]).toMatchObject({ bemId: 'b1', herdeiroId: 'f1', percentual: 60 });
+    });
+  });
+
   describe('escopo da etapa', () => {
-    it('nao possui recursos de plano, PDF, exportacao, ITCMD, observacoes ou suporte', () => {
+    it('nao possui recursos de plano, PDF, exportacao, observacoes ou suporte', () => {
       const proibidos = [
         'planoService', 'isPro', 'abrirProBetaModal', 'gerarPdf', 'pdfOpcoes', 'confirmarGerarPdf',
-        'exportar', 'itcmdPorDivisaoService', 'dadosItcmdPdf', 'suporteWhatsAppUrl',
-        'onAdicionarObservacao', 'solicitarRemoverObservacao', 'origemResetDivisao'
+        'exportar', 'dadosItcmdPdf', 'mostrarModalPdf', 'suporteWhatsAppUrl',
+        'onAdicionarObservacao', 'solicitarRemoverObservacao', 'origemResetDivisao',
+        'observacoesPdf', 'relatorioOpcoesObservacoes'
       ];
       for (const nome of proibidos) {
         expect(Reflect.has(comp, nome), nome).toBe(false);
@@ -1832,9 +2002,189 @@ describe('InventarioComponent', () => {
     });
 
     it('possui os recursos de Quotas e Divisao da Etapa 5', () => {
-      for (const nome of ['divisaoService', 'sugerirDivisao', 'resetarDivisao', 'pendingAtribuicao', 'getValorLiquidoCard']) {
+      for (const nome of ['divisaoService', 'sugerirDivisao', 'resetarDivisao', 'pendingAtribuicao', 'getValorLiquidoCard',
+        'mostrarModalRelatorio', 'relatorioOpcoes', 'abrirRelatorio', 'confirmarGerarRelatorio', 'dadosItcmdRelatorio']) {
         expect(Reflect.has(comp, nome), nome).toBe(true);
       }
     });
+  });
+});
+
+
+describe('InventarioComponent - relatorio no template real', () => {
+  const ANGULAR_TESTBED_SETUP = Symbol.for('@angular/cli/testbed-setup');
+  if (!(globalThis as Record<PropertyKey, unknown>)[ANGULAR_TESTBED_SETUP]) {
+    getTestBed().initTestEnvironment(
+      [BrowserTestingModule],
+      platformBrowserTesting(),
+      { errorOnUnknownElements: true, errorOnUnknownProperties: true }
+    );
+    (globalThis as Record<symbol, boolean>)[ANGULAR_TESTBED_SETUP] = true;
+  }
+
+  type LeitorDeArquivos = { readFileSync(arquivo: URL, codificacao: 'utf-8'): string };
+  const MODULO_FS = 'node:fs';
+  const fileResolver = async (url: string): Promise<string> => {
+    try {
+      const { readFileSync } = (await import(/* @vite-ignore */ MODULO_FS)) as LeitorDeArquivos;
+      return readFileSync(new URL(url, import.meta.url), 'utf-8');
+    } catch {
+      return '';
+    }
+  };
+
+  const esposa = { ...conjuge('Esposa'), id: 'c1' };
+  const ana = filho('Ana', { id: 'f1' });
+  const casa = { ...bemComum(400_000, 'b1'), id: 'b1', descricao: 'Apartamento' };
+
+  async function renderizar(): Promise<{ fixture: ComponentFixture<InventarioComponent>; comp: InventarioComponent }> {
+    const dividaItem = { ...divida(10_000), id: 'd1', descricao: 'Emprestimo' };
+    const espolioReal = criarEspolio({
+      nomeCalculo: 'Inventario Silva',
+      temConjuge: true,
+      regimeBens: 'comunhao_parcial',
+      estadoItcmd: 'SP',
+      herdeiros: [esposa, ana],
+      bens: [casa],
+      dividas: [dividaItem],
+      colacoes: [{ ...colacao('f1', 20_000), id: 'col1' }],
+      itensTestamento: [{ id: 't1', herdeiroId: 'f1', bemId: null, modo: 'valor', valor: 5_000 }],
+      atribuicoes: [
+        { bemId: 'b1', herdeiroId: 'c1', percentual: 50, naturezaConjuge: 'MEACAO', origem: 'MANUAL' },
+        { bemId: 'b1', herdeiroId: 'f1', percentual: 50, naturezaConjuge: 'HERANCA', origem: 'MANUAL' }
+      ]
+    });
+    // O Vitest nao emite metadados de construtor; informa as dependencias ao JIT do Angular.
+    Object.defineProperty(InventarioComponent, 'ctorParameters', {
+      configurable: true,
+      value: () => [
+        { type: FormBuilder }, { type: EspolioStateService }, { type: DivisaoService },
+        { type: CalcularPartilhaUseCase }, { type: Router }, { type: ActivatedRoute },
+        { type: ItcmdPorDivisaoService }
+      ]
+    });
+    await resolveComponentResources(fileResolver);
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [InventarioComponent],
+      providers: [
+        { provide: ITCMD_PARAMETROS, useExisting: ItcmdParametrosRepository },
+        {
+          provide: CalcularPartilhaUseCase,
+          useFactory: () => {
+            const calculo = inject(CalculoService);
+            return {
+              executar: (esp: Espolio) => ({ resultado: calculo.calcular(esp), atribuicoes: esp.atribuicoes ?? [] })
+            };
+          }
+        },
+        { provide: EspolioStateService, useValue: { getAtual: () => espolioReal, salvarDivisao: vi.fn() } },
+        { provide: Router, useValue: { navigate: vi.fn() } },
+        { provide: ActivatedRoute, useValue: createActivatedRouteMock() }
+      ]
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(InventarioComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return { fixture, comp: fixture.componentInstance };
+  }
+
+  function bloco(fixture: ComponentFixture<InventarioComponent>): HTMLElement {
+    const el = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.print-only');
+    if (!el) throw new Error('.print-only ausente');
+    return el;
+  }
+
+  function titulos(fixture: ComponentFixture<InventarioComponent>): string[] {
+    return Array.from(bloco(fixture).querySelectorAll('.print-secao-titulo')).map(e => (e.textContent ?? '').trim());
+  }
+
+  it('renderiza as sete secoes quando todas estao marcadas, com identificacao neutra e aviso', async () => {
+    const { fixture } = await renderizar();
+
+    expect(titulos(fixture)).toEqual([
+      'Resumo Financeiro', 'Bens do Espólio', 'Dívidas do Espólio', 'Colações', 'Testamento',
+      'Partilha por Herdeiro', 'ITCMD por Divisão (estimativa)'
+    ]);
+    const texto = bloco(fixture).textContent ?? '';
+    expect(texto).toContain('Partilha Legal');
+    expect(texto).toContain('Estimativa informativa de ITCMD');
+    expect(texto).toContain('legislação estadual vigente');
+  });
+
+  function alternarCheckbox(fixture: ComponentFixture<InventarioComponent>, indice: number, marcado: boolean): void {
+    const checks = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>('.modal-relatorio-opcao input[type="checkbox"]');
+    checks[indice].checked = marcado;
+    checks[indice].dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+  }
+
+  it('somente secoes marcadas ficam presentes no bloco de impressao', async () => {
+    const { fixture } = await renderizar();
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button[aria-label="Gerar relatório"]')?.click();
+    fixture.detectChanges();
+
+    alternarCheckbox(fixture, 0, false);
+    expect(titulos(fixture)).toEqual([]);
+
+    alternarCheckbox(fixture, 4, true);
+    alternarCheckbox(fixture, 7, true);
+
+    expect(titulos(fixture)).toEqual(['Colações', 'ITCMD por Divisão (estimativa)']);
+  });
+
+  it('partilha por herdeiro separa Meacao e Heranca do conjuge', async () => {
+    const { fixture } = await renderizar();
+
+    const grupos = Array.from(bloco(fixture).querySelectorAll('.print-herdeiro .print-resumo-grupo-titulo'))
+      .map(e => (e.textContent ?? '').trim());
+
+    expect(grupos).toEqual(['Meação', 'Herança']);
+  });
+
+  it('ITCMD do relatorio exclui a meacao e usa o servico existente', async () => {
+    const { fixture, comp } = await renderizar();
+
+    const dados = comp.dadosItcmdRelatorio;
+    const nomes = (dados?.herdeiros ?? []).map(h => h.nomeHerdeiro);
+    const itcmd = bloco(fixture).querySelector('.print-tabela-itcmd');
+
+    expect(dados?.divisaoCompleta).toBe(true);
+    expect(nomes).toContain('Ana');
+    expect(itcmd?.textContent).toContain('SP');
+    const totalEsposa = dados?.herdeiros.find(h => h.herdeiroId === 'c1')?.totalImposto ?? 0;
+    expect(totalEsposa).toBe(0);
+  });
+
+  it('modal de selecao usa checkboxes tipados e o botao de relatorio esta no cabecalho', async () => {
+    const { fixture, comp } = await renderizar();
+    const el = fixture.nativeElement as HTMLElement;
+
+    const botao = el.querySelector<HTMLButtonElement>('button[aria-label="Gerar relatório"]');
+    expect(botao?.type).toBe('button');
+    botao?.click();
+    fixture.detectChanges();
+
+    const checks = el.querySelectorAll<HTMLInputElement>('.modal-relatorio-opcao input[type="checkbox"]');
+    expect(checks).toHaveLength(8);
+    alternarCheckbox(fixture, 2, false);
+
+    expect(comp.relatorioOpcoes.bensEspolio).toBe(false);
+    expect(comp.relatorioCompleto).toBe(false);
+    expect(titulos(fixture)).not.toContain('Bens do Espólio');
+  });
+
+  it('relatorio nao contem URLs, redes sociais, imagens, contatos nem Observacoes', async () => {
+    const { fixture } = await renderizar();
+    const el = bloco(fixture);
+    const texto = el.textContent ?? '';
+
+    expect(el.querySelector('img')).toBeNull();
+    expect(el.querySelector('svg')).toBeNull();
+    expect(texto).not.toMatch(/https?:|www\.|instagram|facebook|whatsapp|@|\+55/i);
+    expect(texto).not.toMatch(/Observa/i);
+    expect(texto).not.toMatch(/Partilha Certa|Herança\+/);
   });
 });

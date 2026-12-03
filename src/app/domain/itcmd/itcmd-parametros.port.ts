@@ -12,7 +12,10 @@ export interface ItcmdParametrosPort {
 
 export const ITCMD_PARAMETROS = new InjectionToken<ItcmdParametrosPort>('ItcmdParametrosPort');
 
-/** Shape do documento Firestore na collection itcmd_parametros. */
+/**
+ * Shape de um parâmetro de ITCMD por UF. O nome histórico foi preservado: o mesmo shape
+ * agora representa o parâmetro versionado em itcmd-parametros.data.ts.
+ */
 export interface ItcmdParametroFirestore {
   uf: string;
   tipo: 'flat' | 'progressivo gradual' | 'progressivo simples';

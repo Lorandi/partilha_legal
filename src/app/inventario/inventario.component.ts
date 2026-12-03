@@ -1,5 +1,5 @@
 import { Component, ElementRef, HostListener, OnInit, ViewChild } from '@angular/core';
-import { CurrencyPipe, DecimalPipe, NgFor } from '@angular/common';
+import { CurrencyPipe, DatePipe, DecimalPipe, NgFor } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import type { QuotaHerdeiro, ResultadoCalculo } from '../domain/calculo/calculo.service';
@@ -14,13 +14,34 @@ import { CalcularPartilhaUseCase } from '../application/calcular-partilha/calcul
 import { DivisaoService } from '../application/divisao/divisao.service';
 import { BensTabComponent } from './tabs/bens-tab.component';
 import { DivisaoTabComponent } from './tabs/divisao-tab.component';
+import { ItcmdTabComponent } from './tabs/itcmd-tab.component';
 import { HerdeirosTabComponent } from './tabs/herdeiros-tab.component';
 import { QuotasTabComponent } from './tabs/quotas-tab.component';
 import type { DivisaoTabHelpers, DragDivisaoPayload, EntidadeDivisao, ItemHerdeiro, PendingAtribuicao } from './inventario-tab.models';
+import { ItcmdPorDivisaoService } from '../domain/itcmd/itcmd-por-divisao.service';
+import type { ResultadoItcmdPorDivisao } from '../domain/itcmd/itcmd-por-divisao.service';
 import { buildEntidadeIdMeacao, montarEntidades, parseEntidadeId } from '../domain/divisao/conjuge-divisao';
 import { getSaldoDisponivelBem } from '../domain/testamento/testamento-bens';
 
-type Aba = 'herdeiros' | 'bens' | 'quotas' | 'divisao';
+type Aba = 'herdeiros' | 'bens' | 'quotas' | 'divisao' | 'itcmd';
+
+interface OpcoesRelatorio {
+  resumoFinanceiro: boolean;
+  bensEspolio: boolean;
+  dividasEspolio: boolean;
+  colacoes: boolean;
+  testamento: boolean;
+  partilhaPorHerdeiro: boolean;
+  itcmd: boolean;
+}
+
+type ChaveOpcaoRelatorio = keyof OpcoesRelatorio;
+
+export interface GrupoPartilhaRelatorio {
+  entidadeId: string;
+  rotulo: string | null;
+  itens: ItemHerdeiro[];
+}
 
 type ConfirmacaoExclusao =
   | { tipo: 'herdeiro'; id: string; titulo: string; mensagem: string; detalhes: string[] }
@@ -34,6 +55,7 @@ type ConfirmacaoExclusao =
   standalone: true,
   imports: [
     CurrencyPipe,
+    DatePipe,
     DecimalPipe,
     NgFor,
     FormsModule,
@@ -42,6 +64,7 @@ type ConfirmacaoExclusao =
     BensTabComponent,
     QuotasTabComponent,
     DivisaoTabComponent,
+    ItcmdTabComponent,
     ConfirmDeleteModalComponent,
     BrlCurrencyInputDirective,
     TextLimitDirective
@@ -128,7 +151,8 @@ export class InventarioComponent implements OnInit {
     { id: 'herdeiros', label: 'Herdeiros' },
     { id: 'bens',      label: 'Bens' },
     { id: 'quotas',    label: 'Quotas' },
-    { id: 'divisao',   label: 'Divisão' }
+    { id: 'divisao',   label: 'Divisão' },
+    { id: 'itcmd',     label: 'ITCMD' }
   ];
 
   readonly divisaoTabHelpers: DivisaoTabHelpers = {
@@ -171,7 +195,8 @@ export class InventarioComponent implements OnInit {
     public divisaoService: DivisaoService,
     private calcularPartilhaUseCase: CalcularPartilhaUseCase,
     private router: Router,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    private itcmdPorDivisaoService: ItcmdPorDivisaoService
   ) {}
 
   ngOnInit(): void {
@@ -357,6 +382,7 @@ export class InventarioComponent implements OnInit {
   onEsc(): void {
     if (this.confirmacaoExclusao)   { this.cancelarExclusao();            return; }
     if (this.pendingAtribuicao)      { this.cancelarAtribuicao();          return; }
+    if (this.mostrarModalRelatorio)  { this.fecharModalRelatorio();        return; }
     if (this.modalBemAberto)         { this.fecharModalBem();              return; }
     if (this.modalDividaAberto)      { this.fecharModalDivida();           return; }
     if (this.modalColacaoAberto)     { this.fecharModalColacao();          return; }
@@ -722,6 +748,106 @@ export class InventarioComponent implements OnInit {
   // Valor liquido exibido no card (apos dividas e devolucao por colacao), usado apenas para display
   getValorLiquidoCard(q: QuotaHerdeiro): number {
     return Math.max(0, q.valor + q.valorTestamento - q.valorDevido);
+  }
+
+  // Relatorio (impressao nativa do navegador)
+
+  mostrarModalRelatorio = false;
+
+  relatorioOpcoes: Record<ChaveOpcaoRelatorio, boolean> = {
+    resumoFinanceiro:    true,
+    bensEspolio:         true,
+    dividasEspolio:      true,
+    colacoes:            true,
+    testamento:          true,
+    partilhaPorHerdeiro: true,
+    itcmd:               true,
+  };
+
+  get relatorioCompleto(): boolean {
+    return Object.values(this.relatorioOpcoes).every(v => v);
+  }
+
+  toggleRelatorioCompleto(checked: boolean): void {
+    for (const chave of Object.keys(this.relatorioOpcoes) as ChaveOpcaoRelatorio[]) {
+      this.relatorioOpcoes[chave] = checked;
+    }
+  }
+
+  atualizarOpcaoRelatorio(chave: ChaveOpcaoRelatorio, checked: boolean): void {
+    this.relatorioOpcoes[chave] = checked;
+  }
+
+  aoAlterarOpcaoRelatorio(chave: ChaveOpcaoRelatorio, evento: Event): void {
+    this.atualizarOpcaoRelatorio(chave, this.lerChecked(evento));
+  }
+
+  aoAlterarRelatorioCompleto(evento: Event): void {
+    this.toggleRelatorioCompleto(this.lerChecked(evento));
+  }
+
+  private lerChecked(evento: Event): boolean {
+    const alvo = evento.target;
+    return alvo instanceof HTMLInputElement && alvo.checked;
+  }
+
+  abrirRelatorio(): void {
+    this.mostrarModalRelatorio = true;
+  }
+
+  fecharModalRelatorio(): void {
+    this.mostrarModalRelatorio = false;
+  }
+
+  onOverlayRelatorioClick(event: MouseEvent): void {
+    if ((event.target as Element).classList.contains('overlay')) this.fecharModalRelatorio();
+  }
+
+  confirmarGerarRelatorio(): void {
+    this.mostrarModalRelatorio = false;
+    setTimeout(() => {
+      const tituloOriginal = document.title;
+      document.title = `Partilha Legal - ${this.espolio?.nomeCalculo ?? ''}`;
+      try {
+        window.print();
+      } finally {
+        document.title = tituloOriginal;
+      }
+    });
+  }
+
+  get dadosItcmdRelatorio(): ResultadoItcmdPorDivisao | null {
+    if (!this.espolio || !this.resultado) return null;
+    return this.itcmdPorDivisaoService.calcular(
+      this.espolio,
+      this.resultado,
+      this.divisaoService.getAtribuicoes()
+    );
+  }
+
+  getGruposPartilhaRelatorio(herdeiroId: string): GrupoPartilhaRelatorio[] {
+    return this.entidadesDivisao
+      .filter(e => e.herdeiroId === herdeiroId)
+      .map(e => ({
+        entidadeId: e.entidadeId,
+        rotulo: e.tipoEntidade === 'CONJUGE_MEACAO' ? 'Meação' : e.tipoEntidade === 'CONJUGE_HERANCA' ? 'Herança' : null,
+        itens: this.getItensDaEntidade(e.entidadeId)
+      }));
+  }
+
+  readonly nomeRegimeMap: Record<string, string> = {
+    comunhao_parcial:       'Comunhão parcial de bens',
+    comunhao_universal:     'Comunhão universal de bens',
+    separacao_convencional: 'Separação convencional de bens',
+    separacao_obrigatoria:  'Separação obrigatória de bens'
+  };
+
+  get nomeRegime(): string {
+    return this.nomeRegimeMap[this.espolio?.regimeBens ?? ''] ?? '';
+  }
+
+  get nomeConjuge(): string {
+    return this.espolio?.herdeiros.find(h => h.parentesco === 'Cônjuge/Companheiro(a)')?.nome ?? '';
   }
 
   // Herdeiros

@@ -1,0 +1,153 @@
+<section class="aba-secao">
+  <div class="itcmd-cabecalho">
+    <button class="itcmd-link-aliquotas" type="button" (click)="abrirModalAliquotas()">
+      Ver alíquotas e indexadores usados
+    </button>
+  </div>
+
+  <p class="itcmd-aviso-estimativa" role="note">
+    {{ avisoEstimativa }} Parâmetros com data-base {{ dataBaseParametros }}.
+  </p>
+
+  @if (!resultado) {
+    <p class="itcmd-aviso">Calcule a partilha na aba <strong>Quotas</strong> para ver o ITCMD.</p>
+  } @else if (!calculoItcmd) {
+    <p class="itcmd-aviso">Cálculo indisponível.</p>
+  } @else if (!espolio.estadoItcmd) {
+    <p class="itcmd-aviso">Informe a <strong>Localidade de abertura</strong> nos dados do inventário para calcular o ITCMD.</p>
+  } @else if (!calculoItcmd.divisaoCompleta) {
+    <p class="itcmd-aviso">Conclua a divisão na aba <strong>Divisão</strong> para ver o ITCMD individualizado por herdeiro.</p>
+    @if (calculoItcmd.herdeiros.length > 0) {
+      <ul class="itcmd-lista-herdeiros">
+        @for (h of calculoItcmd.herdeiros; track h.herdeiroId) {
+          <li class="itcmd-herdeiro-item itcmd-herdeiro-pendente">
+            <span class="itcmd-herdeiro-nome">{{ h.nomeHerdeiro }}</span>
+            <span class="itcmd-herdeiro-pendente-label">Aguardando divisão</span>
+          </li>
+        }
+      </ul>
+    }
+  } @else {
+    <h3 class="secao-titulo">ITCMD por herdeiro</h3>
+    <ul class="itcmd-lista-herdeiros">
+      @for (h of calculoItcmd.herdeiros; track h.herdeiroId) {
+        <li class="itcmd-herdeiro-card">
+          <div class="itcmd-herdeiro-header">
+            <span class="itcmd-herdeiro-nome">{{ h.nomeHerdeiro }}</span>
+            <div class="itcmd-total-bloco">
+              <span class="itcmd-total-label">Total ITCMD</span>
+              <span class="itcmd-herdeiro-total">{{ h.totalImposto | currency:'BRL':'symbol':'1.2-2' }}</span>
+            </div>
+          </div>
+          @if (h.blocos.length === 0) {
+            <p class="itcmd-sem-tributacao">Sem tributação (base zero ou UF sem regra cadastrada).</p>
+          } @else {
+            <table class="itcmd-blocos-tabela">
+              <thead>
+                <tr>
+                  <th>UF</th>
+                  <th>Base (R$)</th>
+                  <th>Alíq. efetiva</th>
+                  <th>ITCMD (R$)</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (bloco of h.blocos; track bloco.uf) {
+                  <tr>
+                    <td>{{ bloco.uf }}</td>
+                    <td>{{ bloco.base | currency:'BRL':'symbol':'1.2-2' }}</td>
+                    <td>
+                      @if (bloco.faixas.length > 0) {
+                        <span class="itcmd-aliquota-wrapper" tabindex="0">
+                          <span class="itcmd-aliquota-valor">{{ bloco.aliquotaEfetiva | number:'1.1-2' }}%</span>
+                          <span class="itcmd-tooltip-faixas" role="tooltip">
+                            @for (faixa of bloco.faixas; track $index) {
+                              <span class="itcmd-tooltip-linha">
+                                <span>Faixa {{ $index + 1 }} - {{ faixa.aliquota | number:'1.0-2' }}%</span>
+                                <span>{{ faixa.parcela | currency:'BRL':'symbol':'1.2-2' }}</span>
+                              </span>
+                            }
+                          </span>
+                        </span>
+                      } @else {
+                        {{ bloco.aliquotaEfetiva | number:'1.1-2' }}%
+                      }
+                    </td>
+                    <td class="valor-imposto">{{ bloco.imposto | currency:'BRL':'symbol':'1.2-2' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+@if (mostrarModalAliquotasItcmd) {
+  <div class="modal-backdrop" (click)="fecharModalAliquotas()" role="dialog" aria-modal="true" aria-label="Alíquotas e indexadores de ITCMD">
+    <div class="modal-caixa" (click)="$event.stopPropagation()">
+      <div class="modal-cabecalho">
+        <h2 class="modal-titulo">Alíquotas e indexadores de ITCMD</h2>
+        <button class="modal-fechar" type="button" (click)="fecharModalAliquotas()" aria-label="Fechar modal">✕</button>
+      </div>
+      <div class="modal-corpo">
+        <table class="aliquotas-tabela">
+          <thead>
+            <tr>
+              <th>UF</th>
+              <th>Tipo</th>
+              <th>Indexador</th>
+              <th>Faixas / Alíquota</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (regra of regrasResumo; track regra.uf) {
+              <tr [class.linha-indexador-provisorio]="regra.statusIndexador === 'ultimo-conhecido'">
+                <td class="cel-uf">{{ regra.uf }}</td>
+                <td class="cel-tipo">{{ rotuloTipo(regra) }}</td>
+                <td class="cel-indexador">
+                  @if (regra.indexador) {
+                    <span class="indexador-nome">{{ regra.indexador }}</span>
+                    <span class="indexador-valor">R$&nbsp;{{ regra.valorIndexador | number:'1.2-4' }}</span>
+                    <span class="indexador-vigencia">{{ regra.vigenciaIndexador }}</span>
+                    @if (regra.statusIndexador === 'ultimo-conhecido') {
+                      <span class="indexador-aviso" title="{{ regra.observacaoIndexador }}">⚠ provisório</span>
+                    }
+                  } @else {
+                    <span class="indexador-ausente">-</span>
+                  }
+                </td>
+                <td class="cel-faixas">
+                  @if (regra.tipo === 'flat') {
+                    {{ regra.aliquotaFlat }}%
+                  } @else {
+                    <ol class="lista-faixas">
+                      @for (faixa of regra.faixas; track $index) {
+                        <li>
+                          @if (faixa.limite !== null) {
+                            até
+                            @if (regra.indexador) {
+                              {{ faixa.limite | number:'1.0-0' }} {{ unidadeFaixa(regra) }}
+                            } @else {
+                              R$ {{ faixa.limite | number:'1.0-0' }}
+                            }
+                            → {{ faixa.aliquota }}%
+                          } @else {
+                            acima → {{ faixa.aliquota }}%
+                          }
+                        </li>
+                      }
+                    </ol>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <p class="modal-nota">Os limites das faixas com indexador estão em unidades do indexador. O valor em reais é o produto do limite pelo valor vigente do indexador. Data-base dos parâmetros: {{ dataBaseParametros }}. Indexadores marcados como provisórios usam o último valor conhecido.</p>
+      </div>
+    </div>
+  </div>
+}

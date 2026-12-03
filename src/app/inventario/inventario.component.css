@@ -400,3 +400,244 @@
   justify-content: center;
   min-height: 100vh;
 }
+
+.print-only {
+  display: none;
+  font-family: Georgia, serif;
+  font-size: 11pt;
+  color: #000;
+  padding: 4pt;
+  box-sizing: border-box;
+  background: #fff;
+}
+
+.print-branding-top {
+  display: flex;
+  align-items: center;
+  gap: 6pt;
+  margin-bottom: 12pt;
+  padding-bottom: 8pt;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.print-branding-nome {
+  font-size: 16pt;
+  font-weight: 900;
+  color: #666;
+  letter-spacing: 0.02em;
+}
+
+.print-cabecalho { margin-bottom: 16pt; border-bottom: 2px solid #000; padding-bottom: 8pt; }
+.print-titulo { font-size: 18pt; font-weight: 700; margin: 0 0 4pt; }
+.print-subtitulo { font-size: 13pt; font-weight: 400; margin: 0; color: #333; }
+
+.print-tabela-info { width: 100%; border-collapse: collapse; margin-bottom: 16pt; }
+.print-tabela-info td { padding: 3pt 6pt; }
+.print-label { font-weight: 600; width: 160pt; color: #444; }
+
+.print-secao-titulo {
+  font-size: 13pt;
+  font-weight: 700;
+  margin: 16pt 0 6pt;
+  border-bottom: 1px solid #999;
+  padding-bottom: 3pt;
+}
+
+.print-nova-pagina {
+  page-break-before: always;
+  break-before: page;
+  margin-top: 0;
+}
+
+.print-resumo-grupo-titulo {
+  font-size: 10pt;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5pt;
+  color: #555;
+  margin: 10pt 0 3pt;
+}
+
+.print-tabela-resumo { width: 100%; border-collapse: collapse; margin-bottom: 12pt; }
+.print-tabela-resumo td { padding: 3pt 6pt; }
+.print-valor { text-align: right; font-variant-numeric: tabular-nums; }
+.print-negativo { color: #c0392b; }
+.print-total-row td { font-weight: 700; border-top: 1px solid #ccc; padding-top: 4pt; }
+
+.print-herdeiro {
+  margin-bottom: 25pt;
+  padding: 10pt;
+  border: 1px solid #ccc;
+  border-radius: 4pt;
+  page-break-inside: avoid;
+}
+
+.print-herdeiro-cabecalho {
+  display: flex;
+  align-items: baseline;
+  gap: 8pt;
+  margin-bottom: 6pt;
+  border-bottom: 1px solid #ddd;
+  padding-bottom: 4pt;
+}
+
+.print-herdeiro-nome { font-size: 12pt; font-weight: 700; }
+.print-herdeiro-parentesco { font-size: 10pt; color: #555; }
+
+.print-label-nowrap { white-space: nowrap; font-size: 8.5pt; }
+
+.print-tabela-quota { width: 100%; border-collapse: collapse; margin-bottom: 8pt; }
+.print-tabela-quota td { padding: 2pt 6pt; font-size: 10pt; }
+
+.print-tabela-bens {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 8pt;
+  font-size: 10pt;
+  table-layout: fixed;
+}
+
+.print-tabela-bens th {
+  background: #f0f0f0;
+  text-align: left;
+  padding: 3pt 6pt;
+  font-weight: 600;
+  border-bottom: 1px solid #ccc;
+}
+
+.print-tabela-bens td { padding: 3pt 6pt; border-bottom: 1px solid #eee; }
+.print-center { text-align: center; }
+.print-right { text-align: right; font-variant-numeric: tabular-nums; }
+
+.print-sem-bens { font-size: 10pt; color: #666; font-style: italic; margin: 4pt 0 8pt; }
+
+.print-torna { font-size: 10pt; font-weight: 600; margin: 4pt 0 0; }
+.print-torna-pagar { color: #c00; }
+.print-torna-receber { color: #166534; }
+.print-torna-ok { color: #555; font-weight: 400; font-style: italic; }
+
+.print-itcmd-aviso {
+  font-size: 10pt;
+  color: #888;
+  font-style: italic;
+  margin: 0 0 8pt;
+}
+
+.print-itcmd-herdeiro {
+  margin-bottom: 25pt;
+  padding: 8pt;
+  border: 1px solid #ccc;
+  border-radius: 4pt;
+  page-break-inside: avoid;
+}
+
+.print-itcmd-nome {
+  font-size: 11pt;
+  font-weight: 700;
+  margin: 0 0 4pt;
+}
+
+.print-tabela-itcmd {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 0;
+  font-size: 10pt;
+  table-layout: fixed;
+}
+
+.print-tabela-itcmd th:nth-child(1) { width: 12%; }
+.print-tabela-itcmd th:nth-child(2) { width: 32%; }
+.print-tabela-itcmd th:nth-child(3) { width: 26%; }
+.print-tabela-itcmd th:nth-child(4) { width: 30%; }
+
+.print-tabela-itcmd th {
+  background: #f0f0f0;
+  text-align: center;
+  padding: 3pt 6pt;
+  font-weight: 600;
+  border-bottom: 1px solid #ccc;
+}
+
+.print-tabela-itcmd td {
+  text-align: center;
+  padding: 3pt 6pt;
+  border-bottom: 1px solid #eee;
+}
+
+.print-tabela-itcmd tfoot td {
+  font-weight: 700;
+  border-top: 1px solid #ccc;
+  border-bottom: none;
+  padding-top: 4pt;
+}
+
+.print-itcmd-total-label { text-align: right; color: #444; }
+.print-itcmd-total-valor { text-align: right; font-variant-numeric: tabular-nums; }
+
+
+.print-aviso {
+  margin-top: 20pt;
+  padding-top: 6pt;
+  border-top: 1px solid #ddd;
+  font-size: 9pt;
+  line-height: 1.4;
+  color: #555;
+  page-break-inside: avoid;
+}
+
+.modal-relatorio { max-width: 360px; }
+
+.modal-relatorio-subtitulo {
+  font-size: 0.9rem;
+  color: #6b7280;
+  margin: 0 0 12px;
+}
+
+.modal-relatorio-opcoes {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 24px;
+}
+
+.modal-relatorio-opcao {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.95rem;
+  color: #1e2a4a;
+  transition: background 0.15s;
+}
+
+.modal-relatorio-opcao:hover { background: #f4efe6; }
+
+.modal-relatorio-opcao input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: #2563eb;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.modal-relatorio-opcao-completo {
+  font-weight: 600;
+  color: #2c3a5c;
+}
+
+.modal-relatorio-separador {
+  height: 1px;
+  background: #e5e7eb;
+  margin: 6px 0;
+}
+
+@media print {
+  @page {
+    margin: 15mm 0 13mm 0;
+  }
+
+  .overlay { display: none !important; }
+  .print-only { padding: 0 20mm 6mm; }
+}

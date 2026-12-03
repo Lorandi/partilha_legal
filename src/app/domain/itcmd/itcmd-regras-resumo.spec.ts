@@ -1,75 +1,13 @@
 import '@angular/compiler';
-import { Injector, runInInjectionContext } from '@angular/core';
-import { Firestore } from '@angular/fire/firestore';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { ItcmdParametrosRepository } from '../../infrastructure/itcmd-parametros.repository';
-import { FirebaseFirestoreAdapter } from '../../infrastructure/firebase-firestore.adapter';
-import type { ItcmdParametroFirestore } from './itcmd-parametros.port';
 
-const UFS = ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
-
-function snapFake(documentos: Map<string, ItcmdParametroFirestore>) {
-  return {
-    forEach(cb: (d: { id: string; data(): ItcmdParametroFirestore }) => void) {
-      for (const [id, doc] of documentos) cb({ id, data: () => doc });
-    }
-  };
-}
-
-function buildFullSnapshot(): Map<string, ItcmdParametroFirestore> {
-  const m = new Map<string, ItcmdParametroFirestore>();
-  for (const uf of UFS) m.set(uf, { uf, tipo: 'flat', aliquotaFlat: 4, faixas: [], indexador: null });
-
-  m.set('SP', { uf: 'SP', tipo: 'flat', aliquotaFlat: 4, faixas: [], indexador: null });
-  m.set('GO', {
-    uf: 'GO', tipo: 'progressivo gradual', aliquotaFlat: null,
-    faixas: [{ limite: 25_000, aliquota: 2 }, { limite: 200_000, aliquota: 4 }, { limite: null, aliquota: 8 }],
-    indexador: null
-  });
-  m.set('RS', {
-    uf: 'RS', tipo: 'progressivo gradual', aliquotaFlat: null,
-    faixas: [{ limite: 2_000, aliquota: 0 }, { limite: 10_000, aliquota: 3 }, { limite: null, aliquota: 6 }],
-    indexador: { nome: 'UPF-RS', valor: 28.3264, vigencia: 'abril/2026', status: 'oficial', fonte: 'seed' }
-  });
-  m.set('SE', {
-    uf: 'SE', tipo: 'progressivo gradual', aliquotaFlat: null,
-    faixas: [{ limite: 500, aliquota: 0 }, { limite: null, aliquota: 8 }],
-    indexador: {
-      nome: 'UFP/SE', valor: 76.06, vigencia: 'outubro/2025',
-      status: 'ultimo-conhecido', fonte: 'seed',
-      observacao: 'Último valor divulgado (out/2025).'
-    }
-  });
-  return m;
-}
-
-describe('RegraItcmdResumo — derivação a partir de payload carregado', () => {
+describe('RegraItcmdResumo — derivação a partir do dataset versionado', () => {
   let repo: ItcmdParametrosRepository;
 
-  beforeEach(async () => {
-    vi.stubGlobal('localStorage', {
-      getItem: vi.fn(() => null),
-      setItem: vi.fn(),
-      removeItem: vi.fn(),
-      clear: vi.fn()
-    });
-
-    const snap = snapFake(buildFullSnapshot());
-    const adapter = {
-      collection: vi.fn().mockReturnValue({}),
-      getDocs: vi.fn().mockResolvedValue(snap)
-    };
-    const injector = Injector.create({
-      providers: [
-        { provide: Firestore, useValue: {} },
-        { provide: FirebaseFirestoreAdapter, useValue: adapter }
-      ]
-    });
-    repo = runInInjectionContext(injector, () => new ItcmdParametrosRepository());
-    await repo.carregar();
+  beforeEach(() => {
+    repo = new ItcmdParametrosRepository();
   });
-
-  afterEach(() => vi.unstubAllGlobals());
 
   it('listarResumo retorna 27 UFs em ordem alfabética', () => {
     const resumo = repo.listarResumo();
@@ -113,6 +51,6 @@ describe('RegraItcmdResumo — derivação a partir de payload carregado', () =>
     expect(go.valorIndexador).toBeNull();
     expect(go.statusIndexador).toBeNull();
     expect(go.vigenciaIndexador).toBeNull();
-    expect(go.faixas).toHaveLength(3);
+    expect(go.faixas).toHaveLength(4);
   });
 });

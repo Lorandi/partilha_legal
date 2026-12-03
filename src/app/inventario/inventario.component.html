@@ -11,6 +11,14 @@
           </p>
         </div>
         <div class="cabecalho-acoes">
+          <button type="button" class="btn-icone" (click)="abrirRelatorio()" aria-label="Gerar relatório">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 6 2 18 2 18 9"/>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+              <rect x="6" y="14" width="12" height="8"/>
+            </svg>
+            <span class="btn-tooltip">Relatório</span>
+          </button>
           <button class="btn-icone" (click)="voltar()" aria-label="Voltar para a lista">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M19 12H5M12 5l-7 7 7 7"/>
@@ -109,6 +117,14 @@
         />
       }
 
+      @if (abaAtiva === 'itcmd') {
+        <app-itcmd-tab
+          [espolio]="espolio"
+          [resultado]="resultado"
+          [atribuicoes]="divisaoService.getAtribuicoes()"
+        />
+      }
+
     </main>
 
   </div>
@@ -121,6 +137,447 @@
       (confirmar)="confirmarExclusao()"
       (cancelar)="cancelarExclusao()"
     />
+  }
+
+  @if (resultado && espolio) {
+    <div class="print-only">
+      <div class="print-branding-top">
+        <span class="print-branding-nome">Partilha Legal</span>
+      </div>
+
+      <div class="print-cabecalho">
+        <h2 class="print-subtitulo">{{ espolio.nomeCalculo }}</h2>
+      </div>
+
+      <table class="print-tabela-info">
+        <tr><td class="print-label">Falecido</td><td>{{ espolio.nomeFalecido }}</td></tr>
+        <tr><td class="print-label">Data do falecimento</td><td>{{ espolio.dataFalecimento | date:'dd/MM/yyyy' }}</td></tr>
+        @if (espolio.temConjuge && espolio.regimeBens) {
+          <tr><td class="print-label">Regime de bens</td><td>{{ nomeRegime }}</td></tr>
+        }
+        @if (espolio.temConjuge && nomeConjuge) {
+          <tr><td class="print-label">C&ocirc;njuge</td><td>{{ nomeConjuge }}</td></tr>
+        }
+        @if (espolio.estadoItcmd) {
+          <tr><td class="print-label">Localidade de abertura</td><td>{{ espolio.estadoItcmd }}</td></tr>
+        }
+      </table>
+
+      @if (relatorioOpcoes.resumoFinanceiro) {
+      <h3 class="print-secao-titulo">Resumo Financeiro</h3>
+
+      <p class="print-resumo-grupo-titulo">Base Patrimonial</p>
+      <table class="print-tabela-resumo">
+        <tr>
+          <td class="print-label">Patrim&ocirc;nio Bruto</td>
+          <td class="print-valor">{{ resultado.totalComum + resultado.totalParticular | currency:'BRL':'symbol':'1.2-2' }}</td>
+        </tr>
+        @if (resultado.totalDividas > 0) {
+          <tr>
+            <td class="print-label">(-) D&iacute;vidas</td>
+            <td class="print-valor print-negativo">{{ resultado.totalDividas | currency:'BRL':'symbol':'1.2-2' }}</td>
+          </tr>
+        }
+        <tr class="print-total-row">
+          <td class="print-label">Patrim&ocirc;nio L&iacute;quido</td>
+          <td class="print-valor">{{ resultado.totalComum + resultado.totalParticular - resultado.totalDividas | currency:'BRL':'symbol':'1.2-2' }}</td>
+        </tr>
+      </table>
+
+      <p class="print-resumo-grupo-titulo">Heran&ccedil;a e Distribui&ccedil;&atilde;o</p>
+      <table class="print-tabela-resumo">
+        @if (resultado.temConjuge && resultado.meacao > 0) {
+          <tr>
+            <td class="print-label">(-) Mea&ccedil;&atilde;o</td>
+            <td class="print-valor print-negativo">{{ resultado.meacao | currency:'BRL':'symbol':'1.2-2' }}</td>
+          </tr>
+        }
+        <tr>
+          <td class="print-label">Heran&ccedil;a L&iacute;quida</td>
+          <td class="print-valor">{{ resultado.heranca | currency:'BRL':'symbol':'1.2-2' }}</td>
+        </tr>
+        @if (resultado.totalColacoes > 0) {
+          <tr>
+            <td class="print-label">(+) Cola&ccedil;&otilde;es</td>
+            <td class="print-valor">{{ resultado.totalColacoes | currency:'BRL':'symbol':'1.2-2' }}</td>
+          </tr>
+          <tr>
+            <td class="print-label">Patrim&ocirc;nio Ajustado</td>
+            <td class="print-valor">{{ resultado.patrimonioAjustado | currency:'BRL':'symbol':'1.2-2' }}</td>
+          </tr>
+        }
+        <tr>
+          <td class="print-label">Leg&iacute;tima</td>
+          <td class="print-valor">{{ resultado.legitima | currency:'BRL':'symbol':'1.2-2' }}</td>
+        </tr>
+        <tr>
+          <td class="print-label">Parte Dispon&iacute;vel</td>
+          <td class="print-valor">{{ resultado.parteDisponivel | currency:'BRL':'symbol':'1.2-2' }}</td>
+        </tr>
+        @if (resultado.testamentoDistribuido > 0) {
+          <tr>
+            <td class="print-label">Distribu&iacute;do via testamento</td>
+            <td class="print-valor">{{ resultado.testamentoDistribuido | currency:'BRL':'symbol':'1.2-2' }}</td>
+          </tr>
+        }
+      </table>
+      } <!-- /relatorioOpcoes.resumoFinanceiro -->
+
+      <!-- BENS DO ESPÓLIO -->
+      @if (relatorioOpcoes.bensEspolio) {
+      <h3 class="print-secao-titulo print-nova-pagina">Bens do Esp&oacute;lio</h3>
+
+      <p class="print-resumo-grupo-titulo">Bens</p>
+      @if (espolio.bens.length > 0) {
+        <table class="print-tabela-bens">
+          <thead>
+            <tr>
+              <th style="width:42%">Descri&ccedil;&atilde;o</th>
+              <th style="width:18%">Tipo</th>
+              <th style="width:16%">Natureza</th>
+              <th style="width:24%; text-align:center">Valor</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (b of espolio.bens; track b.id) {
+              <tr>
+                <td>{{ b.descricao }}</td>
+                <td>{{ b.tipo }}</td>
+                <td>{{ b.natureza === 'comum' ? 'Comum' : 'Particular' }}</td>
+                <td class="print-right">{{ b.valor | currency:'BRL':'symbol':'1.2-2' }}</td>
+              </tr>
+            }
+            <tr class="print-total-row">
+              <td colspan="3">Total de bens</td>
+              <td class="print-right">{{ resultado.totalComum + resultado.totalParticular | currency:'BRL':'symbol':'1.2-2' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      } @else {
+        <p class="print-sem-bens">Nenhum bem cadastrado.</p>
+      }
+      } <!-- /relatorioOpcoes.bensEspolio -->
+
+      @if (relatorioOpcoes.dividasEspolio && espolio.dividas && espolio.dividas.length > 0) {
+        <h3 class="print-secao-titulo print-nova-pagina">D&iacute;vidas do Esp&oacute;lio</h3>
+
+        <!-- Itemização -->
+        <table class="print-tabela-bens">
+          <thead>
+            <tr>
+              <th style="width:72%">Descri&ccedil;&atilde;o</th>
+              <th style="width:28%; text-align:center">Valor</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (d of espolio.dividas; track d.id) {
+              <tr>
+                <td>{{ d.descricao }}</td>
+                <td class="print-right">{{ d.valor | currency:'BRL':'symbol':'1.2-2' }}</td>
+              </tr>
+            }
+            <tr class="print-total-row">
+              <td>Total</td>
+              <td class="print-right print-negativo">{{ resultado.totalDividas | currency:'BRL':'symbol':'1.2-2' }}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- Bens atribuídos para pagamento -->
+        @if (getItensDoHerdeiro(DIVIDAS_ZONA_ID).length > 0) {
+          <table class="print-tabela-resumo" style="margin-top:36pt; margin-bottom:4pt">
+            <tr class="print-total-row">
+              <td class="print-label">Coberto por bens</td>
+              <td class="print-valor">{{ getTotalRecebido(DIVIDAS_ZONA_ID) | currency:'BRL':'symbol':'1.2-2' }}</td>
+            </tr>
+          </table>
+          <table class="print-tabela-bens">
+            <thead>
+              <tr>
+                <th style="width:40%">Bem</th>
+                <th style="width:18%">Tipo</th>
+                <th style="width:16%; text-align:center">% do bem</th>
+                <th style="width:26%; text-align:center">Valor</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of getItensDoHerdeiro(DIVIDAS_ZONA_ID); track item.bem.id) {
+                <tr>
+                  <td>{{ item.bem.descricao }}</td>
+                  <td>{{ item.bem.tipo }}</td>
+                  <td class="print-center">{{ item.percentual | number:'1.6-6' }}%</td>
+                  <td class="print-right">{{ item.valorParcela | currency:'BRL':'symbol':'1.2-2' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          @if (getTornaDividas() > 0.005) {
+            <p class="print-torna print-torna-receber">Excedente: {{ getTornaDividas() | currency:'BRL':'symbol':'1.2-2' }}</p>
+          } @else if (getTornaDividas() < -0.005) {
+            <p class="print-torna print-torna-pagar">Falta: {{ (getTornaDividas() * -1) | currency:'BRL':'symbol':'1.2-2' }}</p>
+          } @else {
+            <p class="print-torna print-torna-ok">D&iacute;vidas quitadas.</p>
+          }
+        }
+      }
+
+      @if (relatorioOpcoes.colacoes && espolio.colacoes && espolio.colacoes.length > 0) {
+        <h3 class="print-secao-titulo print-nova-pagina">Cola&ccedil;&otilde;es</h3>
+        <table class="print-tabela-bens">
+          <thead>
+            <tr>
+              <th style="width:36%">Herdeiro</th>
+              <th style="width:36%">Descri&ccedil;&atilde;o</th>
+              <th style="width:28%; text-align:center">Valor</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of espolio.colacoes; track c.id) {
+              <tr>
+                <td>{{ getNomeHerdeiro(c.herdeiroId) }}</td>
+                <td>{{ c.descricao }}</td>
+                <td class="print-right">{{ c.valor | currency:'BRL':'symbol':'1.2-2' }}</td>
+              </tr>
+            }
+            <tr class="print-total-row">
+              <td colspan="2">Total de cola&ccedil;&otilde;es</td>
+              <td class="print-right">{{ resultado.totalColacoes | currency:'BRL':'symbol':'1.2-2' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      }
+
+      <!-- TESTAMENTO -->
+      @if (relatorioOpcoes.testamento && itensTestamento.length > 0) {
+        <h3 class="print-secao-titulo print-nova-pagina">Testamento</h3>
+        <table class="print-tabela-resumo">
+          <tr>
+            <td class="print-label">Parte dispon&iacute;vel</td>
+            <td class="print-valor">{{ resultado.parteDisponivel | currency:'BRL':'symbol':'1.2-2' }}</td>
+          </tr>
+          <tr>
+            <td class="print-label">Distribu&iacute;do</td>
+            <td class="print-valor">{{ resultado.testamentoDistribuido | currency:'BRL':'symbol':'1.2-2' }}</td>
+          </tr>
+          <tr class="print-total-row">
+            <td class="print-label">Saldo dispon&iacute;vel</td>
+            <td class="print-valor">{{ resultado.parteDisponivel - resultado.testamentoDistribuido | currency:'BRL':'symbol':'1.2-2' }}</td>
+          </tr>
+        </table>
+        @if (resultado.testamentoExcedente) {
+          <p class="print-sem-bens" style="color:#c0392b">Aten&ccedil;&atilde;o: soma do testamento ultrapassa a parte dispon&iacute;vel &mdash; corrija manualmente.</p>
+        }
+        <table class="print-tabela-bens">
+          <thead>
+            <tr>
+              <th style="width:28%">Bem</th>
+              <th style="width:26%">Herdeiro</th>
+              <th style="width:12%; text-align:center">Modo</th>
+              <th style="width:12%; text-align:center">% bem</th>
+              <th style="width:22%; text-align:center">Valor</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of itensTestamento; track item.id ?? item.herdeiroId) {
+              <tr>
+                <td>{{ getNomeBem(item.bemId) }}</td>
+                <td>{{ getNomeHerdeiro(item.herdeiroId) }}</td>
+                <td class="print-center">{{ item.modo === 'percentual' ? '% bem' : (item.modo === 'valor' ? 'valor' : 'geral') }}</td>
+                <td class="print-center">{{ item.percentualBem != null ? (item.percentualBem | number:'1.2-2') + '%' : '—' }}</td>
+                <td class="print-right">{{ item.valor | currency:'BRL':'symbol':'1.2-2' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+
+      @if (relatorioOpcoes.partilhaPorHerdeiro) {
+      <h3 class="print-secao-titulo print-nova-pagina">Partilha por Herdeiro</h3>
+      @for (q of resultado.quotas; track q.herdeiro.id) {
+        <div class="print-herdeiro">
+          <div class="print-herdeiro-cabecalho">
+            <span class="print-herdeiro-nome">{{ q.herdeiro.nome }}</span>
+            <span class="print-herdeiro-parentesco">{{ q.herdeiro.parentesco }}</span>
+          </div>
+
+          <table class="print-tabela-quota">
+            @if (q.meacao !== undefined) {
+              <!-- Conjuge -->
+              @if (q.meacao > 0) {
+                <tr><td class="print-label">Mea&ccedil;&atilde;o</td><td class="print-valor">{{ q.meacao | currency:'BRL':'symbol':'1.2-2' }}</td></tr>
+              }
+              @if (q.valorHeranca !== undefined) {
+                <tr>
+                  <td class="print-label">Heran&ccedil;a{{ q.valorColacao > 0 ? ' (teórica)' : '' }}</td>
+                  <td class="print-valor">{{ q.valorHeranca | currency:'BRL':'symbol':'1.2-2' }}</td>
+                </tr>
+                @if (q.valorColacao > 0) {
+                  <tr><td class="print-label">(-) Cola&ccedil;&atilde;o</td><td class="print-valor print-negativo">{{ q.valorColacao | currency:'BRL':'symbol':'1.2-2' }}</td></tr>
+                  <tr><td class="print-label">(=) Saldo</td><td class="print-valor">{{ q.saldoFinal | currency:'BRL':'symbol':'1.2-2' }}</td></tr>
+                }
+              }
+            } @else {
+              <!-- Demais herdeiros -->
+              @if (q.valorColacao > 0) {
+                <tr><td class="print-label">Heran&ccedil;a (teórica)</td><td class="print-valor">{{ q.quotaTeorica | currency:'BRL':'symbol':'1.2-2' }}</td></tr>
+                <tr><td class="print-label">(-) Cola&ccedil;&atilde;o</td><td class="print-valor print-negativo">{{ q.valorColacao | currency:'BRL':'symbol':'1.2-2' }}</td></tr>
+                <tr><td class="print-label">(=) Saldo</td><td class="print-valor">{{ q.saldoFinal | currency:'BRL':'symbol':'1.2-2' }}</td></tr>
+              } @else {
+                <tr><td class="print-label">Heran&ccedil;a</td><td class="print-valor">{{ q.valor | currency:'BRL':'symbol':'1.2-2' }}</td></tr>
+              }
+            }
+            @if (q.valorTestamento > 0) {
+              <tr><td class="print-label">(+) Testamento</td><td class="print-valor">{{ q.valorTestamento | currency:'BRL':'symbol':'1.2-2' }}</td></tr>
+            }
+            @if (q.valorDevido > 0) {
+              <tr><td class="print-label">(-) Devolu&ccedil;&atilde;o por cola&ccedil;&atilde;o</td><td class="print-valor print-negativo">{{ q.valorDevido | currency:'BRL':'symbol':'1.2-2' }}</td></tr>
+            }
+            @if (q.valorTestamento > 0 || q.valorDevido > 0) {
+              <tr class="print-total-row">
+                <td class="print-label">(=) Total</td>
+                <td class="print-valor">{{ getValorLiquidoCard(q) | currency:'BRL':'symbol':'1.2-2' }}</td>
+              </tr>
+            }
+          </table>
+
+          @for (grupo of getGruposPartilhaRelatorio(q.herdeiro.id); track grupo.entidadeId) {
+            @if (grupo.rotulo) {
+              <p class="print-resumo-grupo-titulo">{{ grupo.rotulo }}</p>
+            }
+            @if (grupo.itens.length > 0) {
+              <table class="print-tabela-bens">
+                <thead>
+                  <tr>
+                    <th style="width:42%">Bem</th>
+                    <th style="width:18%">Tipo</th>
+                    <th style="width:14%; text-align:center">% do bem</th>
+                    <th style="width:26%; text-align:center">Valor</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (item of grupo.itens; track item.bem.id + (item.itemTestamentoId ?? '')) {
+                    <tr>
+                      <td>{{ item.bem.descricao }}</td>
+                      <td>{{ item.bem.tipo }}</td>
+                      <td class="print-center">{{ item.percentual | number:'1.6-6' }}%</td>
+                      <td class="print-right">{{ item.valorParcela | currency:'BRL':'symbol':'1.2-2' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            } @else {
+              <p class="print-sem-bens">Nenhum bem atribu&iacute;do.</p>
+            }
+          }
+
+          @if (getTorna(q.herdeiro.id) > 0.005) {
+            <p class="print-torna print-torna-pagar">Deve pagar torna: {{ getTorna(q.herdeiro.id) | currency:'BRL':'symbol':'1.2-2' }}</p>
+          } @else if (getTorna(q.herdeiro.id) < -0.005) {
+            <p class="print-torna print-torna-receber">Tem a receber torna: {{ -getTorna(q.herdeiro.id) | currency:'BRL':'symbol':'1.2-2' }}</p>
+          } @else {
+            <p class="print-torna print-torna-ok">Partilha equilibrada.</p>
+          }
+        </div>
+      }
+
+      } <!-- /relatorioOpcoes.partilhaPorHerdeiro -->
+
+      @if (relatorioOpcoes.itcmd && dadosItcmdRelatorio) {
+        <div class="print-nova-pagina">
+          <h2 class="print-secao-titulo">ITCMD por Divis&atilde;o (estimativa)</h2>
+          @if (!dadosItcmdRelatorio.divisaoCompleta) {
+            <p class="print-itcmd-aviso">Divis&atilde;o incompleta &mdash; estimativa parcial, sujeita a altera&ccedil;&atilde;o quando a divis&atilde;o for conclu&iacute;da.</p>
+          }
+          @for (item of dadosItcmdRelatorio.herdeiros; track item.herdeiroId) {
+            @if (item.blocos.length > 0) {
+              <div class="print-itcmd-herdeiro">
+                <p class="print-itcmd-nome">{{ item.nomeHerdeiro }}</p>
+                <table class="print-tabela-itcmd">
+                  <thead>
+                    <tr>
+                      <th>UF</th>
+                      <th>Base</th>
+                      <th>Al&iacute;quota efetiva</th>
+                      <th>Imposto</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (bloco of item.blocos; track bloco.uf) {
+                      <tr>
+                        <td>{{ bloco.uf }}</td>
+                        <td>{{ bloco.base | currency:'BRL':'symbol':'1.2-2' }}</td>
+                        <td>{{ bloco.aliquotaEfetiva | number:'1.2-2' }}%</td>
+                        <td>{{ bloco.imposto | currency:'BRL':'symbol':'1.2-2' }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <td colspan="2"></td>
+                      <td class="print-itcmd-total-label">Total ITCMD</td>
+                      <td class="print-itcmd-total-valor">{{ item.totalImposto | currency:'BRL':'symbol':'1.2-2' }}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            }
+          }
+        </div>
+      } <!-- /relatorioOpcoes.itcmd -->
+
+      <p class="print-aviso">Estimativa informativa de ITCMD. As regras, bases, isen&ccedil;&otilde;es, faixas e indexadores devem ser conferidos na legisla&ccedil;&atilde;o estadual vigente e com profissional habilitado. Este relat&oacute;rio &eacute; uma simula&ccedil;&atilde;o de partilha e n&atilde;o substitui orienta&ccedil;&atilde;o jur&iacute;dica ou fiscal.</p>
+    </div>
+  }
+
+  <!-- Modal Relatorio -->
+  @if (mostrarModalRelatorio) {
+    <div class="overlay" (click)="onOverlayRelatorioClick($event)">
+      <div class="modal modal-relatorio" role="dialog" aria-modal="true" aria-labelledby="modal-relatorio-titulo">
+        <h2 id="modal-relatorio-titulo" class="modal-titulo">Gerar relat&oacute;rio</h2>
+        <p class="modal-relatorio-subtitulo">Selecione as se&ccedil;&otilde;es a incluir:</p>
+
+        <div class="modal-relatorio-opcoes">
+          <label class="modal-relatorio-opcao modal-relatorio-opcao-completo">
+            <input type="checkbox" [checked]="relatorioCompleto" (change)="aoAlterarRelatorioCompleto($event)">
+            <span>Completo</span>
+          </label>
+          <div class="modal-relatorio-separador"></div>
+          <label class="modal-relatorio-opcao">
+            <input type="checkbox" [checked]="relatorioOpcoes.resumoFinanceiro" (change)="aoAlterarOpcaoRelatorio('resumoFinanceiro', $event)">
+            <span>Resumo Financeiro</span>
+          </label>
+          <label class="modal-relatorio-opcao">
+            <input type="checkbox" [checked]="relatorioOpcoes.bensEspolio" (change)="aoAlterarOpcaoRelatorio('bensEspolio', $event)">
+            <span>Bens do Esp&oacute;lio</span>
+          </label>
+          <label class="modal-relatorio-opcao">
+            <input type="checkbox" [checked]="relatorioOpcoes.dividasEspolio" (change)="aoAlterarOpcaoRelatorio('dividasEspolio', $event)">
+            <span>D&iacute;vidas do Esp&oacute;lio</span>
+          </label>
+          <label class="modal-relatorio-opcao">
+            <input type="checkbox" [checked]="relatorioOpcoes.colacoes" (change)="aoAlterarOpcaoRelatorio('colacoes', $event)">
+            <span>Cola&ccedil;&otilde;es</span>
+          </label>
+          <label class="modal-relatorio-opcao">
+            <input type="checkbox" [checked]="relatorioOpcoes.testamento" (change)="aoAlterarOpcaoRelatorio('testamento', $event)">
+            <span>Testamento</span>
+          </label>
+          <label class="modal-relatorio-opcao">
+            <input type="checkbox" [checked]="relatorioOpcoes.partilhaPorHerdeiro" (change)="aoAlterarOpcaoRelatorio('partilhaPorHerdeiro', $event)">
+            <span>Partilha por Herdeiro</span>
+          </label>
+          <label class="modal-relatorio-opcao">
+            <input type="checkbox" [checked]="relatorioOpcoes.itcmd" (change)="aoAlterarOpcaoRelatorio('itcmd', $event)">
+            <span>ITCMD</span>
+          </label>
+        </div>
+
+        <div class="modal-acoes">
+          <button type="button" class="btn-cancelar-modal" (click)="fecharModalRelatorio()">Cancelar</button>
+          <button type="button" class="btn-confirmar" (click)="confirmarGerarRelatorio()">Gerar relat&oacute;rio</button>
+        </div>
+      </div>
+    </div>
   }
 
   <!-- Modal de atribuição de bem -->

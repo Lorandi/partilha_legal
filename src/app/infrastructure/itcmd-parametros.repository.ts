@@ -1,31 +1,60 @@
-import { Injectable, inject } from '@angular/core';
-import { Firestore } from '@angular/fire/firestore';
+import { Injectable } from '@angular/core';
 import { normalizarTipoRegraItcmd } from '../domain/itcmd/itcmd-tipo';
 import type { RegraITCMD } from '../domain/itcmd/itcmd-regras';
 import type { RegraItcmdResumo } from '../domain/itcmd/itcmd-regras-resumo';
 import type { ItcmdParametroFirestore, ItcmdParametrosPort } from '../domain/itcmd/itcmd-parametros.port';
 import { validarDocumentoItcmd } from '../domain/itcmd/itcmd-parametros.port';
-import { FirebaseFirestoreAdapter } from './firebase-firestore.adapter';
+import { ITCMD_PARAMETROS_VERSIONADOS } from '../domain/itcmd/itcmd-parametros.data';
 
-const CACHE_KEY = 'itcmd_parametros_cache_v1';
-const COLLECTION = 'itcmd_parametros';
-const UFS_OBRIGATORIAS = [
+export const UFS_OBRIGATORIAS = [
   'AC','AL','AP','AM','BA','CE','DF','ES','GO','MA',
   'MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN',
   'RS','RO','RR','SC','SP','SE','TO'
 ] as const;
 
 const UFS_SET = new Set<string>(UFS_OBRIGATORIAS);
+const PREFIXO = '[ItcmdParametros]';
 
+/** Valida o conjunto completo de parâmetros; lança Error claro em qualquer violação. */
+export function validarConjuntoItcmd(documentos: Readonly<Record<string, ItcmdParametroFirestore>>): void {
+  const ufs = Object.keys(documentos);
+  for (const uf of UFS_OBRIGATORIAS) {
+    if (!(uf in documentos)) {
+      throw new Error(`${PREFIXO} UF obrigatória ausente: ${uf}`);
+    }
+  }
+  for (const uf of ufs) {
+    if (!UFS_SET.has(uf)) {
+      throw new Error(`${PREFIXO} UF '${uf}' fora do conjunto canônico de 27 UFs`);
+    }
+  }
+  if (ufs.length !== UFS_OBRIGATORIAS.length) {
+    throw new Error(`${PREFIXO} Conjunto com cardinalidade inválida: ${ufs.length} documentos, esperado ${UFS_OBRIGATORIAS.length}`);
+  }
+  for (const uf of ufs) {
+    const doc = documentos[uf];
+    if (doc.uf !== uf) {
+      throw new Error(`${PREFIXO} chave '${uf}' diverge do campo uf interno '${doc.uf}'`);
+    }
+    validarDocumentoItcmd(uf, doc, PREFIXO);
+  }
+}
+
+/** Parâmetros de ITCMD servidos exclusivamente a partir do conjunto versionado no bundle. */
 @Injectable({ providedIn: 'root' })
 export class ItcmdParametrosRepository implements ItcmdParametrosPort {
 
-  private firestore = inject(Firestore);
-  private adapter = inject(FirebaseFirestoreAdapter);
-
   private cache = new Map<string, RegraITCMD>();
   private cacheResumo: RegraItcmdResumo[] | null = null;
-  private documentosFirestore = new Map<string, ItcmdParametroFirestore>();
+  private documentos = new Map<string, ItcmdParametroFirestore>();
+
+  constructor() {
+    validarConjuntoItcmd(ITCMD_PARAMETROS_VERSIONADOS);
+    for (const [uf, doc] of Object.entries<ItcmdParametroFirestore>(ITCMD_PARAMETROS_VERSIONADOS)) {
+      this.documentos.set(uf, doc);
+      this.cache.set(uf, this.mapearRegra(doc));
+    }
+  }
 
   estaCarregado(): boolean {
     return this.cache.size === UFS_OBRIGATORIAS.length;
@@ -38,10 +67,10 @@ export class ItcmdParametrosRepository implements ItcmdParametrosPort {
 
   listarResumo(): RegraItcmdResumo[] {
     if (this.cacheResumo) return this.cacheResumo;
-    this.cacheResumo = [...this.documentosFirestore.keys()]
+    this.cacheResumo = [...this.documentos.keys()]
       .sort()
       .map((uf) => {
-        const doc = this.documentosFirestore.get(uf)!;
+        const doc = this.documentos.get(uf)!;
         return {
           uf,
           tipo: normalizarTipoRegraItcmd(doc.tipo),
@@ -57,43 +86,6 @@ export class ItcmdParametrosRepository implements ItcmdParametrosPort {
     return this.cacheResumo;
   }
 
-  async carregar(): Promise<void> {
-    const cacheLocal = this.lerCacheLocal();
-    if (cacheLocal) {
-      this.aplicarDocumentos(cacheLocal);
-    }
-
-    try {
-      const col = this.adapter.collection(this.firestore, COLLECTION);
-      const snapshot = await this.adapter.getDocs(col);
-      const documentos = new Map<string, ItcmdParametroFirestore>();
-      snapshot.forEach(d => {
-        documentos.set(d.id, d.data() as ItcmdParametroFirestore);
-      });
-      this.validarDocumentos(documentos);
-      this.aplicarDocumentos(documentos);
-      this.salvarCacheLocal(documentos);
-    } catch (err) {
-      if (this.estaCarregado()) {
-        console.warn('[ItcmdParametros] Firestore indisponível — usando cache local.', err);
-        return;
-      }
-      throw new Error(
-        `[ItcmdParametros] Parâmetros de ITCMD não disponíveis: Firestore falhou e não há cache local válido. Detalhe: ${err}`
-      );
-    }
-  }
-
-  private aplicarDocumentos(documentos: Map<string, ItcmdParametroFirestore>): void {
-    this.cache.clear();
-    this.cacheResumo = null;
-    this.documentosFirestore.clear();
-    for (const [uf, doc] of documentos) {
-      this.documentosFirestore.set(uf, doc);
-      this.cache.set(uf, this.mapearRegra(doc));
-    }
-  }
-
   private mapearRegra(doc: ItcmdParametroFirestore): RegraITCMD {
     const regra: RegraITCMD = { tipo: normalizarTipoRegraItcmd(doc.tipo) };
     if (doc.tipo === 'flat') {
@@ -106,50 +98,5 @@ export class ItcmdParametrosRepository implements ItcmdParametrosPort {
       regra.valorIndexador = doc.indexador.valor;
     }
     return regra;
-  }
-
-  private validarDocumentos(documentos: Map<string, ItcmdParametroFirestore>): void {
-    for (const uf of UFS_OBRIGATORIAS) {
-      if (!documentos.has(uf)) {
-        throw new Error(`[ItcmdParametros] UF obrigatória ausente no snapshot: ${uf}`);
-      }
-    }
-    for (const uf of documentos.keys()) {
-      if (!UFS_SET.has(uf)) {
-        throw new Error(`[ItcmdParametros] UF '${uf}' fora do conjunto canônico de 27 UFs`);
-      }
-    }
-    if (documentos.size !== UFS_OBRIGATORIAS.length) {
-      throw new Error(`[ItcmdParametros] Snapshot com cardinalidade inválida: ${documentos.size} documentos, esperado ${UFS_OBRIGATORIAS.length}`);
-    }
-    for (const [uf, doc] of documentos) {
-      if (doc.uf !== uf) {
-        throw new Error(`[ItcmdParametros] id do documento '${uf}' diverge do campo uf interno '${doc.uf}'`);
-      }
-      validarDocumentoItcmd(uf, doc, '[ItcmdParametros]');
-    }
-  }
-
-  private lerCacheLocal(): Map<string, ItcmdParametroFirestore> | null {
-    try {
-      const raw = localStorage.getItem(CACHE_KEY);
-      if (!raw) return null;
-      const obj = JSON.parse(raw) as Record<string, ItcmdParametroFirestore>;
-      const mapa = new Map<string, ItcmdParametroFirestore>(Object.entries(obj));
-      this.validarDocumentos(mapa);
-      return mapa;
-    } catch {
-      return null;
-    }
-  }
-
-  private salvarCacheLocal(documentos: Map<string, ItcmdParametroFirestore>): void {
-    try {
-      const obj: Record<string, ItcmdParametroFirestore> = {};
-      for (const [uf, doc] of documentos) obj[uf] = doc;
-      localStorage.setItem(CACHE_KEY, JSON.stringify(obj));
-    } catch {
-      // localStorage pode estar cheio; não é crítico
-    }
   }
 }
