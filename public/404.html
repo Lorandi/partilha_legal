@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Partilha Legal</title>
+    <script>
+      // Ponte de deep links para o GitHub Pages: guarda caminho, query e hash em sessionStorage
+      // e redireciona para a raiz do app, onde o index.html restaura a rota para o Angular Router.
+      (function () {
+        var segmentos = window.location.pathname.split('/').filter(Boolean);
+        var base = (window.location.hostname.slice(-10) === '.github.io' && segmentos.length > 0)
+          ? '/' + segmentos[0] + '/'
+          : '/';
+        var destino = window.location.origin + base;
+        var original = window.location.pathname + window.location.search + window.location.hash;
+
+        function mostrarErro() {
+          function exibir() {
+            var link = document.getElementById('voltar');
+            if (link) {
+              link.setAttribute('href', base);
+            }
+            var bloco = document.getElementById('erro');
+            if (bloco) {
+              bloco.hidden = false;
+            }
+          }
+          if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', exibir);
+          } else {
+            exibir();
+          }
+        }
+
+        try {
+          // Proteção contra loop: se já havia um redirecionamento pendente, não redireciona de novo.
+          if (sessionStorage.getItem('spa-redirect')) {
+            sessionStorage.removeItem('spa-redirect');
+            mostrarErro();
+            return;
+          }
+          sessionStorage.setItem('spa-redirect', original);
+          window.location.replace(destino);
+        } catch (erro) {
+          // Fallback sem sessionStorage: caminho e hash viajam por query string.
+          if (window.location.search.indexOf('p=') !== -1) {
+            mostrarErro();
+            return;
+          }
+          window.location.replace(
+            destino +
+              '?p=' + encodeURIComponent(window.location.pathname + window.location.search) +
+              (window.location.hash ? '&h=' + encodeURIComponent(window.location.hash) : '')
+          );
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <p id="erro" hidden>
+      Não foi possível abrir esta página. <a id="voltar" href="/">Voltar ao início do Partilha Legal</a>.
+    </p>
+  </body>
+</html>

@@ -94,6 +94,27 @@ npm run build
 
 O comando de build executa previamente a verificação de casts inseguros.
 
+## Publicação no GitHub Pages
+
+A publicação usa GitHub Pages de projeto, com base `/partilha_legal/`, por meio do workflow `.github/workflows/deploy.yml`. Os valores ativos do Firebase **não** são versionados: o workflow os gera durante a execução a partir de GitHub Secrets (`scripts/generate-environments.mjs`) e os descarta junto com o ambiente de build.
+
+Checklist para quem publica:
+
+1. Em **Settings > Pages**, selecione **GitHub Actions** como fonte.
+2. Em **Settings > Secrets and variables > Actions**, cadastre os secrets obrigatórios: `PL_FIREBASE_API_KEY`, `PL_FIREBASE_AUTH_DOMAIN`, `PL_FIREBASE_PROJECT_ID`, `PL_FIREBASE_STORAGE_BUCKET`, `PL_FIREBASE_MESSAGING_SENDER_ID` e `PL_FIREBASE_APP_ID`. Cadastre `PL_FIREBASE_MEASUREMENT_ID` somente se for usado.
+3. No Firebase Authentication, adicione `lorandi.github.io` aos domínios autorizados e confirme que os provedores Google e E-mail/senha estão habilitados.
+4. Aplique `firestore.rules` ao projeto Firebase correto, por processo controlado por você. Não torne as regras públicas.
+5. Depois de revisar e commitar, faça push para `main` e acompanhe o workflow na aba Actions (também é possível acioná-lo manualmente).
+6. Valide a URL `https://lorandi.github.io/partilha_legal/`.
+
+Para validar a geração dos ambientes localmente:
+
+```bash
+npm run test:environments
+```
+
+O arquivo `public/404.html` encaminha links diretos (por exemplo, `/partilha_legal/entrar`) para a aplicação, que restaura a rota ao carregar.
+
 ## Estrutura principal
 
 ```text

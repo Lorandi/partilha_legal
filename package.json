@@ -7,9 +7,10 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "check:unsafe-casts": "node scripts/check-unsafe-casts.mjs",
-    "test": "node scripts/run-with-gate.mjs vitest run",
-    "test:unit": "node scripts/run-with-gate.mjs vitest run --pool=threads",
-    "test:coverage": "node scripts/run-with-gate.mjs vitest run --pool=threads --coverage.enabled --coverage.provider=v8 --coverage.reporter=text-summary --coverage.reporter=lcov --coverage.reportsDirectory=coverage",
+    "test:environments": "node --test scripts/generate-environments.spec.mjs",
+    "test": "node scripts/run-with-gate.mjs vitest run --exclude \"scripts/**\"",
+    "test:unit": "node scripts/run-with-gate.mjs vitest run --pool=threads --exclude \"scripts/**\"",
+    "test:coverage": "node scripts/run-with-gate.mjs vitest run --pool=threads --exclude \"scripts/**\" --coverage.enabled --coverage.provider=v8 --coverage.reporter=text-summary --coverage.reporter=lcov --coverage.reportsDirectory=coverage",
     "prebuild": "npm run check:unsafe-casts"
   },
   "private": true,
