@@ -28,6 +28,15 @@ export class EspolioStateService {
     if (espolio) this.repo.salvarFirestore(espolio);
   }
 
+  /**
+   * Descarta toda a divisão manual (inclusive legado sem `origem`) e preserva somente as
+   * atribuições testamentárias. Deve ser chamado antes da única persistência da mutação.
+   */
+  private invalidarDivisaoManual(espolio: Espolio): void {
+    espolio.atribuicoes = (espolio.atribuicoes ?? [])
+      .filter(atribuicao => (atribuicao.origem ?? 'MANUAL') === 'TESTAMENTO');
+  }
+
   private agora(): string {
     return new Date().toISOString();
   }
@@ -54,6 +63,11 @@ export class EspolioStateService {
   async sincronizar(uid: string): Promise<void> {
     await this.repo.sincronizar(uid);
     this.listar();
+  }
+
+  /** Resolve quando todas as gravações/exclusões remotas já solicitadas terminarem. */
+  aguardarPersistenciaPendente(): Promise<void> {
+    return this.repo.aguardarOperacoesPendentes();
   }
 
   limparCache(): void {
@@ -157,6 +171,7 @@ export class EspolioStateService {
       comum: comum ?? true,
       natureza: natureza
     });
+    this.invalidarDivisaoManual(espolio);
     this.aplicarTimestampMutacao(espolio);
     this.salvar(lista, espolio);
   }
@@ -185,6 +200,7 @@ export class EspolioStateService {
     if (comum !== undefined) herdeiro.comum = comum;
     herdeiro.natureza = natureza;
     sanitizarVinculosDeHerdeirosVivos(espolio);
+    this.invalidarDivisaoManual(espolio);
     this.aplicarTimestampMutacao(espolio);
     this.salvar(lista, espolio);
   }
@@ -210,6 +226,7 @@ export class EspolioStateService {
 
     // Remove atribuições TESTAMENTO cujos herdeiros foram removidos (já feito acima por herdeiroId)
     // Sincroniza travadas restantes para refletir testamentos ainda ativos
+    this.invalidarDivisaoManual(espolio);
     this._sincronizarAtribuicoesTestamentarias(espolio);
 
     this.aplicarTimestampMutacao(espolio);
@@ -226,6 +243,7 @@ export class EspolioStateService {
     if (!espolio) return;
     const ufFinal = tipo === 'Imóvel' ? (ufItcmd ?? espolio.estadoItcmd ?? null) : null;
     espolio.bens.push({ id: crypto.randomUUID(), descricao, tipo, valor, natureza, ufItcmd: ufFinal });
+    this.invalidarDivisaoManual(espolio);
     this.aplicarTimestampMutacao(espolio);
     this.salvar(lista, espolio);
   }
@@ -239,6 +257,7 @@ export class EspolioStateService {
     espolio.itensTestamento = (espolio.itensTestamento ?? []).filter(item => item.bemId !== id);
     // Remove todas as atribuições do bem removido (manual e testamento)
     espolio.atribuicoes = (espolio.atribuicoes ?? []).filter(a => a.bemId !== id);
+    this.invalidarDivisaoManual(espolio);
     this.aplicarTimestampMutacao(espolio);
     this.salvar(lista, espolio);
   }
@@ -264,6 +283,7 @@ export class EspolioStateService {
       }
     }
 
+    this.invalidarDivisaoManual(espolio);
     this._sincronizarAtribuicoesTestamentarias(espolio);
     this.aplicarTimestampMutacao(espolio);
     this.salvar(lista, espolio);
@@ -279,6 +299,7 @@ export class EspolioStateService {
     if (!espolio) return;
     if (!espolio.dividas) espolio.dividas = [];
     espolio.dividas.push({ id: crypto.randomUUID(), descricao, valor });
+    this.invalidarDivisaoManual(espolio);
     this.aplicarTimestampMutacao(espolio);
     this.salvar(lista, espolio);
   }
@@ -294,6 +315,7 @@ export class EspolioStateService {
     if (!divida) return;
     divida.descricao = descricao;
     divida.valor = valor;
+    this.invalidarDivisaoManual(espolio);
     this.aplicarTimestampMutacao(espolio);
     this.salvar(lista, espolio);
   }
@@ -303,6 +325,7 @@ export class EspolioStateService {
     const espolio = this.espolioAtual(lista);
     if (!espolio) return;
     espolio.dividas = (espolio.dividas ?? []).filter(d => d.id !== id);
+    this.invalidarDivisaoManual(espolio);
     this.aplicarTimestampMutacao(espolio);
     this.salvar(lista, espolio);
   }
@@ -333,14 +356,9 @@ export class EspolioStateService {
 
     const itensConsolidados = consolidarItensTestamentoPorBemPessoa(itensFiltrados);
 
-    // Defesa: impede que itens testamentários excedam o saldo livre por bem.
-    // Inicializa com o percentual já ocupado por atribuições manuais (não-TESTAMENTO),
-    // pois _sincronizarAtribuicoesTestamentarias() as preserva após salvar.
-    const manuaisAtuais = (espolio.atribuicoes ?? []).filter(a => (a.origem ?? 'MANUAL') !== 'TESTAMENTO');
+    // Defesa: impede que itens testamentários excedam 100% de um mesmo bem.
+    // As atribuições manuais não entram na conta: serão invalidadas nesta mesma operação.
     const acumuladoPorBem = new Map<string, number>();
-    for (const atr of manuaisAtuais) {
-      acumuladoPorBem.set(atr.bemId, (acumuladoPorBem.get(atr.bemId) ?? 0) + atr.percentual);
-    }
     const itensSemSobrealocacao = itensConsolidados.filter(item => {
       if (!item.bemId) return true;
       const pct = calcularPercentualItemTestamento(item, espolio.bens);
@@ -351,6 +369,7 @@ export class EspolioStateService {
     });
 
     espolio.itensTestamento = itensSemSobrealocacao;
+    this.invalidarDivisaoManual(espolio);
     this._sincronizarAtribuicoesTestamentarias(espolio);
     this.aplicarTimestampMutacao(espolio);
     this.salvar(lista, espolio);
@@ -373,6 +392,7 @@ export class EspolioStateService {
     if (!espolio) return;
     if (!espolio.colacoes) espolio.colacoes = [];
     espolio.colacoes.push({ id: crypto.randomUUID(), herdeiroId, descricao, valor });
+    this.invalidarDivisaoManual(espolio);
     this.aplicarTimestampMutacao(espolio);
     this.salvar(lista, espolio);
   }
@@ -389,6 +409,7 @@ export class EspolioStateService {
     colacao.herdeiroId = herdeiroId;
     colacao.descricao = descricao;
     colacao.valor = valor;
+    this.invalidarDivisaoManual(espolio);
     this.aplicarTimestampMutacao(espolio);
     this.salvar(lista, espolio);
   }
@@ -398,6 +419,7 @@ export class EspolioStateService {
     const espolio = this.espolioAtual(lista);
     if (!espolio) return;
     espolio.colacoes = (espolio.colacoes ?? []).filter(c => c.id !== id);
+    this.invalidarDivisaoManual(espolio);
     this.aplicarTimestampMutacao(espolio);
     this.salvar(lista, espolio);
   }
@@ -497,12 +519,15 @@ export class EspolioStateService {
     const lista = this.listarRaw();
     const espolio = this.espolioAtual(lista);
     if (!espolio) return;
+    const estruturalAlterado = espolio.temConjuge !== dados.temConjuge
+                            || (espolio.regimeBens ?? null) !== (dados.regimeBens ?? null);
     espolio.nomeCalculo  = dados.nomeCalculo;
     espolio.nomeFalecido = dados.nomeFalecido;
     espolio.dataFalecimento = dados.dataFalecimento;
     espolio.temConjuge   = dados.temConjuge;
     espolio.regimeBens   = dados.regimeBens;
     espolio.estadoItcmd  = dados.estadoItcmd;
+    if (estruturalAlterado) this.invalidarDivisaoManual(espolio);
     this.aplicarTimestampMutacao(espolio);
     this.salvar(lista, espolio);
   }

@@ -1,0 +1,123 @@
+<section class="aba-secao bens-secao">
+  <div class="bens-linha">
+    <div class="bens-coluna bens-coluna-bens">
+      <div class="bens-coluna-header">
+        <h3 class="secao-titulo">Bens</h3>
+        <button class="btn-adicionar-sm" (click)="adicionarBem.emit()">+ Adicionar</button>
+      </div>
+
+      @if (espolio.bens.length > 0) {
+        <div class="secao-total">
+          <span class="secao-total-label">Total</span>
+          <span class="secao-total-valor secao-total-valor-bens">
+            {{ calcularTotalBens() | currency:'BRL':'symbol':'1.2-2' }}
+          </span>
+        </div>
+      }
+
+      <div class="lista">
+        @if (espolio.bens.length === 0) {
+          <p class="vazio">Nenhum bem cadastrado.</p>
+        } @else {
+          @for (b of espolio.bens; track b.id) {
+            <div class="card">
+              <div class="card-info">
+                <span class="card-principal">{{ b.descricao }}</span>
+                <span class="card-secundario">{{ b.tipo }} · {{ b.natureza === 'comum' ? 'Comum' : 'Particular' }}</span>
+              </div>
+              <div class="card-direita">
+                <span class="card-valor">{{ b.valor | currency:'BRL':'symbol':'1.2-2' }}</span>
+                <app-icon-action-button icon="edit" tooltip="Editar" ariaLabel="Editar bem" (clicked)="editarBem.emit({ id: b.id, descricao: b.descricao, tipo: b.tipo, valor: b.valor, natureza: b.natureza, ufItcmd: b.ufItcmd })" />
+                <app-icon-action-button icon="delete" variant="danger" tooltip="Excluir" ariaLabel="Excluir bem" (clicked)="removerBem.emit(b.id)" />
+              </div>
+            </div>
+          }
+        }
+      </div>
+    </div>
+
+    <div class="bens-coluna bens-coluna-dividas">
+      <div class="bens-coluna-header">
+        <h3 class="secao-titulo">Dívidas</h3>
+        <button class="btn-adicionar-sm" (click)="adicionarDivida.emit()">+ Adicionar</button>
+      </div>
+
+      @if (espolio.dividas.length > 0) {
+        <div class="secao-total">
+          <span class="secao-total-label">Total</span>
+          <span class="secao-total-valor secao-total-valor-dividas">
+            {{ calcularTotalDividas() | currency:'BRL':'symbol':'1.2-2' }}
+          </span>
+        </div>
+      }
+
+      <div class="lista">
+        @if (espolio.dividas.length === 0) {
+          <p class="vazio">Nenhuma dívida cadastrada.</p>
+        } @else {
+          @for (d of espolio.dividas; track d.id) {
+            <div class="card card-divida">
+              <div class="card-info">
+                <span class="card-principal">{{ d.descricao }}</span>
+              </div>
+              <div class="card-direita">
+                <span class="card-valor card-valor-divida">{{ d.valor | currency:'BRL':'symbol':'1.2-2' }}</span>
+                <app-icon-action-button icon="edit" tooltip="Editar" ariaLabel="Editar dívida" (clicked)="editarDivida.emit(d)" />
+                <app-icon-action-button icon="delete" variant="danger" tooltip="Excluir" ariaLabel="Excluir dívida" (clicked)="removerDivida.emit(d.id)" />
+              </div>
+            </div>
+          }
+        }
+      </div>
+    </div>
+  </div>
+
+  <div class="bens-linha">
+    <div class="bens-coluna bens-coluna-colacao">
+      <div class="bens-coluna-header">
+        <h3 class="secao-titulo">Doações em vida (Colação)</h3>
+        <button class="btn-adicionar-sm" (click)="adicionarColacao.emit()">+ Adicionar</button>
+      </div>
+
+      @if (espolio.colacoes.length > 0) {
+        <div class="secao-total">
+          <span class="secao-total-label">Total</span>
+          <span class="secao-total-valor secao-total-valor-colacoes">
+            {{ calcularTotalColacoes() | currency:'BRL':'symbol':'1.2-2' }}
+          </span>
+        </div>
+      }
+
+      <div class="lista">
+        @if (espolio.colacoes.length === 0) {
+          <p class="vazio">Nenhuma doação em vida cadastrada.</p>
+        } @else {
+          @for (c of espolio.colacoes; track c.id) {
+            <div class="card card-colacao">
+              <div class="card-info">
+                <span class="card-principal">{{ getNomeHerdeiro(c.herdeiroId) }}</span>
+                <span class="card-secundario">{{ c.descricao }}</span>
+              </div>
+              <div class="card-direita">
+                <span class="card-valor card-valor-colacao">{{ c.valor | currency:'BRL':'symbol':'1.2-2' }}</span>
+                <app-icon-action-button icon="edit" tooltip="Editar" ariaLabel="Editar colação" (clicked)="editarColacao.emit(c)" />
+                <app-icon-action-button icon="delete" variant="danger" tooltip="Excluir" ariaLabel="Excluir colação" (clicked)="removerColacao.emit(c.id)" />
+              </div>
+            </div>
+          }
+        }
+      </div>
+    </div>
+
+    <div class="bens-coluna bens-coluna-testamento">
+      <app-testamento-panel
+        [espolio]="espolio"
+        [resultado]="resultado"
+        (abrirTestamento)="abrirTestamento.emit()"
+        (editarTestamento)="editarTestamento.emit($event)"
+        (removerTestamento)="removerTestamento.emit($event)"
+      />
+    </div>
+  </div>
+
+</section>

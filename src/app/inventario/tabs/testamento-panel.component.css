@@ -1,0 +1,98 @@
+.secao-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 16px 0;
+  background: rgba(184, 149, 74, 0.08);
+  border: 1px solid rgba(184, 149, 74, 0.25);
+  border-radius: 8px;
+  padding: 12px 18px;
+}
+
+.testamento-total-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.testamento-total-rotulo {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #6b7280;
+}
+
+.testamento-total-valor {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #1a1a1a;
+}
+
+.testamento-breakdown {
+  display: grid;
+  grid-template-columns: minmax(0, 4.5rem) max-content minmax(0, 7.5rem);
+  gap: 2px 8px;
+  margin-top: 4px;
+  font-size: 0.78rem;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.testamento-col-header {
+  font-weight: 600;
+  color: #6b7280;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.testamento-col-label {
+  color: #9ca3af;
+}
+
+.testamento-col {
+  color: #374151;
+  min-width: 0;
+}
+
+.testamento-col-pct {
+  padding-left: 24px;
+  text-align: center;
+}
+
+.testamento-reduzido {
+  color: #2563eb;
+  font-weight: 500;
+}
+
+.testamento-todos-contemplados {
+  font-size: 0.75rem;
+  color: #dc2626;
+  margin: -8px 0 0;
+}
+
+.aviso-alerta {
+  font-size: 0.825rem;
+  font-weight: 600;
+  color: #dc2626;
+  margin: 4px 0 0;
+}
+
+.aviso-info {
+  border-color: rgba(30, 42, 74, 0.3);
+}
+
+@media (max-width: 640px) {
+  .testamento-breakdown {
+    grid-template-columns: minmax(0, 3.5rem) max-content minmax(0, 6.5rem);
+    gap: 4px 6px;
+    font-size: 0.72rem;
+  }
+
+  .testamento-col-header {
+    font-size: 0.68rem;
+    letter-spacing: 0.02em;
+  }
+}

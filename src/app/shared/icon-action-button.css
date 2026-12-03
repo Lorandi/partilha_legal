@@ -1,0 +1,83 @@
+/* ── Botões de ícone compartilhados (header e itens) ─────────── */
+
+.btn-icone {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(184, 149, 74, 0.38);
+  border-radius: 7px;
+  color: #b8954a;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.15s, box-shadow 0.2s;
+  flex-shrink: 0;
+}
+
+.btn-icone:hover {
+  background: rgba(184, 149, 74, 0.14);
+  border-color: #b8954a;
+  color: #d4af70;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.btn-icone-perigo {
+  border-color: rgba(220, 38, 38, 0.35);
+  color: rgba(220, 38, 38, 0.65);
+}
+
+.btn-icone-perigo:hover {
+  background: rgba(220, 38, 38, 0.12);
+  border-color: rgba(220, 38, 38, 0.75);
+  color: #ef4444;
+  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.2);
+}
+
+.btn-tooltip {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0d1628;
+  color: #f4efe6;
+  font-size: 0.72rem;
+  font-weight: 500;
+  white-space: nowrap;
+  padding: 5px 9px;
+  border-radius: 5px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s, transform 0.15s;
+  transform: translateX(-50%) translateY(-3px);
+  z-index: 50;
+  letter-spacing: 0.02em;
+  border: 1px solid rgba(184, 149, 74, 0.25);
+}
+
+.btn-tooltip::before {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-bottom-color: #0d1628;
+}
+
+.btn-icone:hover .btn-tooltip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.btn-acao-item {
+  width: 28px;
+  height: 28px;
+}
+
+.btn-icone-bloqueado {
+  opacity: 0.45;
+  cursor: default;
+}

@@ -1,0 +1,324 @@
+<div class="container">
+  <div class="cabecalho">
+    <h1 class="titulo">Partilha Legal</h1>
+    <div class="divisor-dourado"></div>
+    <p class="descricao">
+      Simulação clara e organizada da partilha sucessória.
+    </p>
+    <p class="descricao-sub">
+      Cadastre herdeiros, bens, dívidas, colações e disposições testamentárias.
+    </p>
+  </div>
+
+  @if (carregando) {
+    <div class="estado-carregando">Carregando...</div>
+  } @else if (!usuario) {
+
+    <!-- ── Tela de login ── -->
+    <div class="login-section">
+      <button class="btn-google" (click)="loginGoogle()">
+        <span class="google-icon">G</span>
+        Entrar com Google
+      </button>
+
+      <div class="separador"><span>ou</span></div>
+
+      <form [formGroup]="formLogin" novalidate class="form-email">
+        <div class="campo">
+          <input
+            type="email"
+            formControlName="email"
+            placeholder="E-mail"
+            autocomplete="email"
+            [appTextLimit]="tipoLimiteTexto.TEXTO_LONGO"
+            [maxlength]="limiteCaracteresTexto[tipoLimiteTexto.TEXTO_LONGO]"
+          />
+        </div>
+        <div class="campo">
+          <input
+            type="password"
+            formControlName="senha"
+            placeholder="Senha"
+            autocomplete="current-password"
+            [appTextLimit]="tipoLimiteTexto.TEXTO_CURTO"
+            [maxlength]="limiteCaracteresTexto[tipoLimiteTexto.TEXTO_CURTO]"
+          />
+        </div>
+
+        @if (erroLogin) {
+          <p class="erro-login">{{ erroLogin }}</p>
+        }
+
+        @if (msgResetSenha) {
+          <p class="msg-reset">{{ msgResetSenha }}</p>
+        }
+
+        <div class="esqueci-senha">
+          <button
+            type="button"
+            class="btn-esqueci"
+            [disabled]="!formLogin.get('email')?.value || enviandoReset"
+            (click)="resetarSenha()"
+          >
+            @if (enviandoReset) {
+              <span class="spinner-reset"></span>
+            } @else {
+              Esqueci minha senha
+            }
+          </button>
+        </div>
+
+        <div class="login-acoes">
+          <button
+            type="button"
+            class="btn-confirmar"
+            [disabled]="formLogin.invalid || enviandoLogin"
+            (click)="loginEmail()"
+          >
+            @if (enviandoLogin) {
+              <span class="spinner-reset"></span>
+            } @else {
+              Entrar
+            }
+          </button>
+          <button
+            type="button"
+            class="btn-cadastrar"
+            (click)="abrirModalCadastro()"
+          >Cadastrar</button>
+        </div>
+      </form>
+    </div>
+
+  } @else {
+
+    <!-- ── Usuário logado ── -->
+    <div class="usuario-bar">
+      <span class="usuario-email">{{ usuario.email }}</span>
+      <button class="btn-logout" (click)="logout()" [disabled]="encerrandoSessao">Sair</button>
+    </div>
+
+    @if (erroSessao) {
+      <p class="erro-login" role="alert">{{ erroSessao }}</p>
+    }
+
+    @if (espolios.length > 0) {
+      <div class="lista-section">
+        <div class="lista-header">
+          <span class="lista-titulo">Cálculos salvos</span>
+          <div class="lista-acoes">
+            <button class="btn-novo" (click)="abrirDisclaimer({ tipo: 'novo' })">+ Novo cálculo</button>
+          </div>
+        </div>
+        <ul class="lista-espolios">
+          @for (e of espolios; track e.id) {
+            <li class="card-espolio" (click)="abrirEspolio(e.id)">
+              <div class="card-info">
+                <span class="card-nome">{{ e.nomeCalculo }}</span>
+                <span class="card-falecido">{{ e.nomeFalecido }}</span>
+              </div>
+              <div class="card-direita">
+                <span class="card-data">{{ e.dataFalecimento | date:'dd/MM/yyyy' }}</span>
+                <app-icon-action-button icon="edit" tooltip="Editar" ariaLabel="Editar cálculo" (clicked)="editarEspolio(e.id, $event)" />
+                <app-icon-action-button icon="delete" variant="danger" tooltip="Excluir" ariaLabel="Excluir cálculo" (clicked)="deletar(e.id, $event)" />
+              </div>
+            </li>
+          }
+        </ul>
+      </div>
+    } @else {
+      <div class="acoes-inicio">
+        <button class="btn-iniciar" (click)="abrirDisclaimer({ tipo: 'novo' })">Iniciar</button>
+      </div>
+    }
+
+  }
+</div>
+
+@if (sincronizacaoInicialEmAndamento) {
+  <div class="overlay-sync">
+    <div class="sync-conteudo">
+      <span class="spinner-sync"></span>
+      <p class="sync-texto">Buscando espólios...</p>
+    </div>
+  </div>
+}
+
+@if (encerrandoSessao) {
+  <div class="overlay-sync">
+    <div class="sync-conteudo">
+      <span class="spinner-sync"></span>
+      <p class="sync-texto">Encerrando sessão...</p>
+    </div>
+  </div>
+}
+
+@if (disclaimerAberto) {
+  <div class="overlay">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="disclaimer-titulo">
+      <h2 id="disclaimer-titulo" class="modal-titulo">Aviso Legal</h2>
+      <div class="disclaimer-texto">
+        <p>Esta ferramenta possui caráter exclusivamente informativo e de simulação, não constituindo aconselhamento jurídico.</p>
+        <p>Os resultados dependem diretamente das informações e da forma de lançamento dos dados inseridos pelo usuário, podendo não refletir a realidade do caso concreto.</p>
+        <p>A utilização do sistema não substitui a análise por advogado(a), a quem compete a verificação dos dados, definição da estratégia e validação da partilha e do ITCMD.</p>
+      </div>
+      <label class="disclaimer-check">
+        <input type="checkbox" [(ngModel)]="disclaimerAceito" />
+        Li e compreendi o aviso legal acima
+      </label>
+      <div class="modal-acoes">
+        <button type="button" class="btn-cancelar" (click)="fecharDisclaimer()">Cancelar</button>
+        <button type="button" class="btn-confirmar" [disabled]="!disclaimerAceito" (click)="confirmarDisclaimer()">Continuar</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (modalAberto) {
+  <div class="overlay" (click)="onOverlayClick($event)">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+      <h2 id="modal-titulo" class="modal-titulo">Novo cálculo</h2>
+
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+        <div class="campo">
+          <label for="nomeCalculo">Nome do cálculo</label>
+          <input
+            #nomeCalculoInput
+            id="nomeCalculo"
+            type="text"
+            formControlName="nomeCalculo"
+            placeholder="Ex: Espólio João Silva"
+            [appTextLimit]="tipoLimiteTexto.TEXTO_CURTO"
+            [maxlength]="limiteCaracteresTexto[tipoLimiteTexto.TEXTO_CURTO]"
+          />
+        </div>
+
+        <div class="campo">
+          <label for="nomeFalecido">Nome do falecido</label>
+          <input
+            id="nomeFalecido"
+            type="text"
+            formControlName="nomeFalecido"
+            placeholder="Ex: João Silva"
+            [appTextLimit]="tipoLimiteTexto.TEXTO_CURTO"
+            [maxlength]="limiteCaracteresTexto[tipoLimiteTexto.TEXTO_CURTO]"
+          />
+        </div>
+
+        <div class="campo">
+          <label for="dataFalecimento">Data do falecimento</label>
+          <input
+            id="dataFalecimento"
+            type="date"
+            formControlName="dataFalecimento"
+          />
+        </div>
+
+        <div class="campo">
+          <label for="temConjuge">Existe cônjuge/companheiro?</label>
+          <select id="temConjuge" formControlName="temConjuge">
+            <option value="" disabled>Selecione</option>
+            <option value="sim">Sim</option>
+            <option value="nao">Não</option>
+          </select>
+        </div>
+
+        @if (exibirRegimeBens) {
+          <div class="campo">
+            <label for="regimeBens">Regime de bens</label>
+            <select id="regimeBens" formControlName="regimeBens">
+              <option value="" disabled>Selecione</option>
+              <option *ngFor="let r of regimes" [value]="r.value">{{ r.label }}</option>
+            </select>
+          </div>
+        }
+
+        <div class="campo">
+          <label for="estadoItcmd">Localidade de abertura</label>
+          <select id="estadoItcmd" formControlName="estadoItcmd">
+            <option value="">Selecione (opcional)</option>
+            <option *ngFor="let uf of estados" [value]="uf">{{ uf }}</option>
+          </select>
+        </div>
+
+        <div class="modal-acoes">
+          <button type="button" class="btn-cancelar" (click)="fecharModal()">
+            Cancelar
+          </button>
+          <button type="submit" class="btn-confirmar" [disabled]="form.invalid">
+            Iniciar cálculo
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+@if (modalCadastroAberto) {
+  <div class="overlay" (click)="$event.target === $event.currentTarget && fecharModalCadastro()">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-cadastro-titulo">
+      <h2 id="modal-cadastro-titulo" class="modal-titulo">Criar conta</h2>
+
+      <form [formGroup]="formCadastro" novalidate>
+        <div class="campo">
+          <label for="cadastroNome">Nome</label>
+          <input
+            id="cadastroNome"
+            type="text"
+            formControlName="nome"
+            placeholder="Seu nome completo"
+            autocomplete="name"
+            [appTextLimit]="tipoLimiteTexto.TEXTO_CURTO"
+            [maxlength]="limiteCaracteresTexto[tipoLimiteTexto.TEXTO_CURTO]"
+          />
+        </div>
+        <div class="campo">
+          <label for="cadastroEmail">E-mail</label>
+          <input
+            id="cadastroEmail"
+            type="email"
+            formControlName="email"
+            placeholder="seu@email.com"
+            autocomplete="email"
+            [appTextLimit]="tipoLimiteTexto.TEXTO_LONGO"
+            [maxlength]="limiteCaracteresTexto[tipoLimiteTexto.TEXTO_LONGO]"
+          />
+        </div>
+        <div class="campo">
+          <label for="cadastroSenha">Senha <span class="campo-hint">(mínimo 6 caracteres)</span></label>
+          <input
+            id="cadastroSenha"
+            type="password"
+            formControlName="senha"
+            placeholder="Senha"
+            autocomplete="new-password"
+            [appTextLimit]="tipoLimiteTexto.TEXTO_CURTO"
+            [maxlength]="limiteCaracteresTexto[tipoLimiteTexto.TEXTO_CURTO]"
+          />
+        </div>
+
+        @if (erroCadastro) {
+          <p class="erro-cadastro">{{ erroCadastro }}</p>
+        }
+
+        <div class="modal-acoes">
+          <button type="button" class="btn-cancelar" (click)="fecharModalCadastro()">
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="btn-confirmar"
+            [disabled]="formCadastro.invalid || enviandoCadastro"
+            (click)="cadastrar()"
+          >
+            @if (enviandoCadastro) {
+              <span class="spinner-reset"></span>
+            } @else {
+              Criar conta
+            }
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

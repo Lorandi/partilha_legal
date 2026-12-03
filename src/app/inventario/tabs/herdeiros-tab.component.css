@@ -1,0 +1,77 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+.lista {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  align-items: start;
+  width: 100%;
+}
+
+@media (max-width: 900px) {
+  .lista {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .card-acoes {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
+
+.card-falecido {
+  opacity: 0.75;
+  border-color: #fca5a5;
+  background: #fff5f5;
+}
+
+.badge-falecido {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #dc2626;
+  background: #fee2e2;
+  border: 1px solid #fca5a5;
+  border-radius: 4px;
+  padding: 1px 6px;
+  margin-left: 6px;
+  vertical-align: middle;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.badge-representa {
+  color: #b45309;
+  font-style: italic;
+}
+
+.badge-exclusivo {
+  color: #7c3aed;
+  font-style: italic;
+  font-size: 0.8em;
+}
+
+.btn-falecido {
+  background: none;
+  border: 1px solid #fca5a5;
+  border-radius: 6px;
+  padding: 5px 12px;
+  font-size: 0.8rem;
+  color: #dc2626;
+  cursor: pointer;
+}
+
+.btn-falecido:hover { background: #fef2f2; }

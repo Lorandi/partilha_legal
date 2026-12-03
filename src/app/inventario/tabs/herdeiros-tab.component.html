@@ -1,0 +1,38 @@
+<section class="aba-secao">
+  <div class="aba-secao-header">
+    <h2 class="aba-secao-titulo">Herdeiros</h2>
+    <button class="btn-adicionar" (click)="adicionar.emit()">+ Adicionar herdeiro</button>
+  </div>
+
+  <div class="lista">
+    @if (espolio.herdeiros.length === 0) {
+      <p class="vazio">Nenhum herdeiro cadastrado.</p>
+    } @else {
+      @for (h of espolio.herdeiros; track h.id) {
+        <div class="card" [class.card-falecido]="h.falecido">
+          <div class="card-info">
+            <span class="card-principal">
+              {{ h.nome }}
+              @if (h.falecido) { <span class="badge-falecido">falecido</span> }
+            </span>
+            <span class="card-secundario">
+              {{ h.parentesco }}
+              @if ((h.parentesco === 'Neto(a)' || h.parentesco === 'Sobrinho(a)' || h.parentesco === 'Outro') && representaIdEfetivo(h)) {
+                · <span class="badge-representa">↳ representa {{ nomeRepresentadoDireto(h) }}</span>
+              } @else if (h.parentesco === 'Outro' && nomeVinculoSalvo(h)) {
+                · <span class="badge-representa">↳ vínculo com {{ nomeVinculoSalvo(h) }}</span>
+              }
+              @if (h.parentesco === 'Filho(a)' && espolio.temConjuge && !(h.comum ?? true)) {
+                · <span class="badge-exclusivo">exclusivo</span>
+              }
+            </span>
+          </div>
+          <div class="card-acoes">
+            <app-icon-action-button icon="edit" tooltip="Editar" ariaLabel="Editar herdeiro" (clicked)="editar.emit(h)" />
+            <app-icon-action-button icon="delete" variant="danger" tooltip="Excluir" ariaLabel="Excluir herdeiro" (clicked)="remover.emit(h.id)" />
+          </div>
+        </div>
+      }
+    }
+  </div>
+</section>

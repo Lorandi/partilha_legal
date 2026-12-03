@@ -1,29 +1,106 @@
 # Partilha Legal
 
-Simulação clara e organizada da partilha sucessória.
+Aplicação web para organizar informações de inventário e apoiar a simulação de partilha sucessória.
 
-## Estado do projeto
+## Funcionalidades
 
-O repositório está sendo construído por migração seletiva de uma implementação existente. Nesta etapa, somente a configuração-base foi incorporada; domínio, persistência e interface serão migrados em etapas revisadas separadamente.
+- autenticação com Google ou e-mail e senha;
+- recuperação de senha;
+- criação, edição e exclusão de inventários;
+- cadastro dos dados do falecido, cônjuge ou companheiro e regime de bens;
+- cadastro de herdeiros e vínculos de representação;
+- cadastro de bens, dívidas e colações;
+- registro de disposições testamentárias;
+- persistência dos dados por usuário no Cloud Firestore.
 
 ## Tecnologias
 
-- Angular standalone
-- TypeScript
-- Firebase Authentication
-- Cloud Firestore
-- Vitest
+- Angular com componentes standalone;
+- TypeScript;
+- AngularFire;
+- Firebase Authentication;
+- Cloud Firestore;
+- Vitest.
 
-## Configuração local do Firebase
+## Pré-requisitos
 
-O repositório mantém apenas o contrato de configuração em `src/environments/environment.example.ts`, sem identificadores ativos.
+- Node.js;
+- npm;
+- um projeto Firebase com Authentication e Cloud Firestore habilitados.
+
+## Instalação
+
+Clone o repositório e instale as dependências:
+
+```bash
+npm ci
+```
+
+## Configuração do Firebase
+
+O repositório contém somente arquivos de exemplo, sem credenciais ativas.
 
 1. Copie `src/environments/environment.example.ts` para `src/environments/environment.ts`.
 2. Copie `src/environments/environment.prod.example.ts` para `src/environments/environment.prod.ts`.
-3. Preencha os dois arquivos locais com os dados do projeto Firebase exclusivo do Partilha Legal.
+3. Preencha a propriedade `firebase` dos dois arquivos com a configuração do seu projeto Firebase.
+4. No Firebase Authentication, habilite os provedores Google e E-mail/senha.
+5. Crie o banco Cloud Firestore e aplique as regras disponíveis em `firestore.rules`.
+6. Adicione o domínio da aplicação à lista de domínios autorizados do Firebase Authentication quando necessário.
 
-`environment.ts` e `environment.prod.ts` são ignorados pelo Git e não devem ser enviados ao repositório.
+Os arquivos `environment.ts` e `environment.prod.ts` são ignorados pelo Git. Não envie configurações privadas ou credenciais ao repositório.
 
-## Limite de uso
+## Execução local
 
-O Partilha Legal é uma ferramenta de apoio à estruturação e à simulação da partilha patrimonial. Os resultados devem ser conferidos por profissional habilitado e não substituem análise jurídica do caso concreto.
+Inicie o servidor de desenvolvimento:
+
+```bash
+npm start
+```
+
+A aplicação será disponibilizada no endereço informado pelo Angular CLI, normalmente `http://localhost:4200`.
+
+## Testes
+
+Execute a suíte de testes:
+
+```bash
+npm test
+```
+
+Para executar com cobertura:
+
+```bash
+npm run test:coverage
+```
+
+O projeto também possui uma verificação para casts TypeScript inseguros:
+
+```bash
+npm run check:unsafe-casts
+```
+
+## Build de produção
+
+Gere o build otimizado:
+
+```bash
+npm run build
+```
+
+O comando de build executa previamente a verificação de casts inseguros.
+
+## Estrutura principal
+
+```text
+src/app/
+├── application/     # Estado e casos de uso da aplicação
+├── domain/          # Entidades e regras de negócio
+├── home/            # Autenticação e lista de inventários
+├── infrastructure/  # Firebase e persistência
+├── inventario/      # Formulários e fluxo do inventário
+└── shared/          # Componentes, diretivas e validações compartilhadas
+```
+
+## Limites de uso
+
+O Partilha Legal é uma ferramenta de apoio à organização e à simulação patrimonial. Seus resultados dependem dos dados informados e devem ser conferidos por profissional habilitado. A aplicação não substitui análise jurídica, fiscal ou documental do caso concreto.

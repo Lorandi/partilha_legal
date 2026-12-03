@@ -1,0 +1,49 @@
+<div class="bens-coluna-header">
+  <h3 class="secao-titulo">Testamento</h3>
+  <button class="btn-adicionar-sm" (click)="abrirTestamento.emit()" [disabled]="!podeAdicionarTestamento">+ Adicionar</button>
+</div>
+<div class="secao-total">
+  <div class="testamento-total-item">
+    <span class="testamento-total-rotulo">Parte Disponível Original</span>
+    <span class="testamento-total-valor">{{ resultado?.parteDisponivel ?? 0 | currency:'BRL':'symbol':'1.2-2' }}</span>
+  </div>
+  <div class="testamento-total-item">
+    <span class="testamento-total-rotulo">Distribuído</span>
+    <span class="testamento-total-valor">{{ resultado?.testamentoDistribuido ?? 0 | currency:'BRL':'symbol':'1.2-2' }}</span>
+  </div>
+  <div class="testamento-total-item">
+    <span class="testamento-total-rotulo">Saldo</span>
+    <span class="testamento-total-valor">{{ (resultado?.parteDisponivel ?? 0) - (resultado?.testamentoDistribuido ?? 0) | currency:'BRL':'symbol':'1.2-2' }}</span>
+  </div>
+</div>
+@if (resultado?.testamentoExcedente) {
+  <div class="aviso aviso-alerta">Soma do testamento ultrapassa a parte disponível — corrija manualmente.</div>
+}
+@if (itensTestamento.length > 0) {
+  <div class="lista">
+    @for (item of itensTestamento; track (item.id ?? item.herdeiroId)) {
+      <div class="card">
+        <div class="card-info">
+          <span class="card-principal">{{ getNomeHerdeiro(item.herdeiroId) }}</span>
+          @if (item.bemId) {
+            <span class="testamento-bem-badge">{{ getNomeBem(item.bemId) }}</span>
+          }
+          <div class="testamento-breakdown">
+            @if (item.bemId && item.percentualBem != null) {
+              <span class="testamento-col testamento-col-label">% do bem</span>
+              <span class="testamento-col">{{ item.percentualBem | number:'1.2-2' }}%</span>
+              <span class="testamento-col testamento-col-pct"></span>
+            }
+            <span class="testamento-col testamento-col-label">Valor</span>
+            <span class="testamento-col">{{ item.valor | currency:'BRL':'symbol':'1.2-2' }}</span>
+            <span class="testamento-col testamento-col-pct">{{ getPercentualSobreDisponivel(item.valor) | number:'1.2-2' }}% da disponível</span>
+          </div>
+        </div>
+        <div class="card-direita">
+          <app-icon-action-button icon="edit" tooltip="Editar" ariaLabel="Editar testamento" (clicked)="editarTestamento.emit({ item })" />
+          <app-icon-action-button icon="delete" variant="danger" tooltip="Excluir" ariaLabel="Excluir testamento" (clicked)="removerTestamento.emit(item.id ?? item.herdeiroId)" />
+        </div>
+      </div>
+    }
+  </div>
+}

@@ -1,0 +1,658 @@
+/* ── Tokens de design ──────────────────────────────────────────────────────── */
+/* Navy: #1e2a4a | Gold: #b8954a | Cream: #f4efe6 | Blue: #2563eb           */
+
+/* ── Página ── */
+
+.container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  gap: 16px;
+  background: #f4efe6;
+  box-sizing: border-box;
+}
+
+/* ── Animação base ── */
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Cabeçalho ── */
+
+.cabecalho {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  animation: fadeUp 0.55s ease-out both;
+}
+
+.titulo {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 2.6rem;
+  font-weight: 700;
+  color: #1e2a4a;
+  margin: 0 0 18px;
+  letter-spacing: 0.015em;
+  text-align: center;
+  line-height: 1.1;
+}
+
+.divisor-dourado {
+  width: 88px;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, #b8954a 30%, #b8954a 70%, transparent);
+  margin: 0 auto 18px;
+}
+
+.descricao {
+  max-width: 420px;
+  text-align: center;
+  color: #2c3a5c;
+  font-size: 1rem;
+  line-height: 1.5;
+  margin: 0;
+  font-weight: 600;
+}
+
+.descricao-sub {
+  max-width: 420px;
+  text-align: center;
+  color: #4a5368;
+  font-size: 0.9rem;
+  line-height: 1.65;
+  margin: 6px 0 0;
+  font-style: italic;
+}
+
+/* ── Carregando ── */
+
+.estado-carregando {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 1.1rem;
+  color: #b8954a;
+  letter-spacing: 0.06em;
+  animation: fadeUp 0.4s ease-out both;
+}
+
+/* ── Seção de login ── */
+
+.login-section {
+  width: 100%;
+  max-width: 380px;
+  background: #ffffff;
+  border: 1px solid #e0d8cc;
+  border-top: 3px solid #b8954a;
+  border-radius: 4px;
+  padding: 32px;
+  box-shadow: 0 4px 28px rgba(30, 42, 74, 0.09);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: fadeUp 0.6s ease-out 0.12s both;
+}
+
+.btn-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 16px;
+  border: 1.5px solid #d0c8b8;
+  border-radius: 4px;
+  background: #faf8f4;
+  font-size: 0.925rem;
+  font-weight: 500;
+  color: #2c3a5c;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.btn-google:hover {
+  background: #f4efe6;
+  border-color: #b8954a;
+}
+
+.google-icon {
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: #b8954a;
+}
+
+.separador {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #b0a898;
+  font-size: 0.78rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.separador::before,
+.separador::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #e8e0d0;
+}
+
+.form-email {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.form-email .campo input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1.5px solid #d0c8b8;
+  border-radius: 4px;
+  padding: 10px 12px;
+  font-size: 0.95rem;
+  color: #1e2a4a;
+  background: #faf8f4;
+  outline: none;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.form-email .campo input:focus {
+  border-color: #1e2a4a;
+  background: #fff;
+}
+
+.erro-login {
+  font-size: 0.85rem;
+  color: #dc2626;
+  margin: 0;
+}
+
+.msg-reset {
+  font-size: 0.85rem;
+  color: #15803d;
+  margin: 4px 0 8px;
+}
+
+.esqueci-senha {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 4px;
+}
+
+.btn-esqueci {
+  background: none;
+  border: none;
+  color: #b8954a;
+  font-size: 0.82rem;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  transition: color 0.15s;
+}
+
+.btn-esqueci:hover:not(:disabled) {
+  color: #d4af70;
+}
+
+.btn-esqueci:disabled {
+  color: #c9bfaf;
+  cursor: default;
+  text-decoration: none;
+}
+
+.spinner-reset {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 2px solid rgba(100, 100, 100, 0.25);
+  border-top-color: #555;
+  border-radius: 50%;
+  animation: spin-reset 0.7s linear infinite;
+  vertical-align: middle;
+}
+
+@keyframes spin-reset {
+  to { transform: rotate(360deg); }
+}
+
+.login-acoes {
+  display: flex;
+  gap: 10px;
+}
+
+.btn-cadastrar {
+  flex: 1;
+  background: none;
+  border: 1.5px solid #d0c8b8;
+  border-radius: 4px;
+  padding: 10px;
+  font-size: 0.925rem;
+  color: #2c3a5c;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.btn-cadastrar:hover:not(:disabled) {
+  background: #f4efe6;
+  border-color: #b8954a;
+}
+
+.btn-cadastrar:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.login-acoes .btn-confirmar {
+  flex: 1;
+}
+
+/* ── Barra do usuário logado ── */
+
+.usuario-bar {
+  width: 100%;
+  max-width: 520px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 18px;
+  background: #fff;
+  border: 1px solid #e0d8cc;
+  border-left: 3px solid #b8954a;
+  border-radius: 4px;
+  animation: fadeUp 0.5s ease-out both;
+}
+
+.usuario-email {
+  font-size: 0.875rem;
+  color: #4a5368;
+}
+
+.btn-logout {
+  background: none;
+  border: 1px solid #e0d8cc;
+  border-radius: 4px;
+  padding: 4px 14px;
+  font-size: 0.8rem;
+  color: #6b7280;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.btn-logout:hover {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #dc2626;
+}
+
+/* ── Lista de espólios ── */
+
+.lista-section {
+  width: 100%;
+  max-width: 520px;
+  animation: fadeUp 0.5s ease-out 0.08s both;
+}
+
+.lista-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e0d8cc;
+}
+
+.lista-titulo {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #2c3a5c;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+
+.lista-acoes {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.btn-novo {
+  background-color: #1e2a4a;
+  color: #f4efe6;
+  border: none;
+  border-radius: 4px;
+  padding: 8px 16px;
+  font-size: 0.875rem;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.btn-novo:hover {
+  background-color: #2c3a5c;
+}
+
+.lista-espolios {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.card-espolio {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border: 1px solid #e0d8cc;
+  border-left: 3px solid #d0c8b8;
+  border-radius: 4px;
+  cursor: pointer;
+  background: #fff;
+  transition: border-left-color 0.2s, box-shadow 0.2s, transform 0.15s;
+  animation: fadeUp 0.4s ease-out both;
+}
+
+.card-espolio:nth-child(1) { animation-delay: 0.05s; }
+.card-espolio:nth-child(2) { animation-delay: 0.1s; }
+.card-espolio:nth-child(3) { animation-delay: 0.15s; }
+.card-espolio:nth-child(4) { animation-delay: 0.2s; }
+.card-espolio:nth-child(5) { animation-delay: 0.25s; }
+
+.card-espolio:hover {
+  border-left-color: #b8954a;
+  box-shadow: 0 3px 14px rgba(30, 42, 74, 0.1);
+  transform: translateY(-1px);
+}
+
+.card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.card-nome {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #1e2a4a;
+  letter-spacing: 0.01em;
+}
+
+.card-falecido {
+  font-size: 0.78rem;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.card-direita {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.card-data {
+  font-size: 0.8rem;
+  color: #9ca3af;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Estado inicial (sem espólios) ── */
+
+.acoes-inicio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  animation: fadeUp 0.55s ease-out 0.1s both;
+}
+
+.btn-iniciar {
+  background-color: #1e2a4a;
+  color: #f4efe6;
+  border: none;
+  border-radius: 4px;
+  padding: 15px 48px;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 3px 16px rgba(30, 42, 74, 0.2);
+  transition: background 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+
+.btn-iniciar:hover {
+  background-color: #2c3a5c;
+  box-shadow: 0 5px 22px rgba(30, 42, 74, 0.28);
+  transform: translateY(-1px);
+}
+
+/* ── Overlay ── */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(30, 42, 74, 0.52);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  backdrop-filter: blur(2px);
+}
+
+/* ── Modal ── */
+
+.modal {
+  background: #fff;
+  border-top: 3px solid #b8954a;
+  border-radius: 4px;
+  padding: 36px;
+  width: 100%;
+  max-width: 460px;
+  box-shadow: 0 12px 52px rgba(30, 42, 74, 0.22);
+  animation: fadeUp 0.28s ease-out both;
+}
+
+.modal-titulo {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: #1e2a4a;
+  margin: 0 0 24px;
+  letter-spacing: 0.01em;
+}
+
+/* ── Campos ── */
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.campo label {
+  font-size: 0.77rem;
+  color: #2c3a5c;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+.campo-hint {
+  font-weight: 400;
+  font-size: 0.74rem;
+  color: #9ca3af;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.campo input,
+.campo select {
+  border: 1.5px solid #d0c8b8;
+  border-radius: 4px;
+  padding: 10px 12px;
+  font-size: 0.95rem;
+  color: #1e2a4a;
+  background: #faf8f4;
+  outline: none;
+  width: 100%;
+  box-sizing: border-box;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.campo input:focus,
+.campo select:focus {
+  border-color: #1e2a4a;
+  background: #fff;
+}
+
+/* ── Disclaimer legal ── */
+
+.disclaimer-texto {
+  font-size: 0.9rem;
+  color: #374151;
+  line-height: 1.6;
+  border: 1px solid #e5dfd4;
+  border-radius: 6px;
+  background: #faf7f2;
+  padding: 16px;
+  margin-bottom: 20px;
+}
+
+.disclaimer-texto p {
+  margin: 0 0 12px;
+}
+
+.disclaimer-texto p:last-child {
+  margin-bottom: 0;
+}
+
+.disclaimer-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9rem;
+  color: #1e2a4a;
+  cursor: pointer;
+  margin-bottom: 4px;
+}
+
+.disclaimer-check input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+/* ── Ações do modal ── */
+
+.modal-acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.btn-cancelar {
+  background: none;
+  border: 1.5px solid #d0c8b8;
+  border-radius: 4px;
+  padding: 10px 20px;
+  font-size: 0.925rem;
+  color: #4a5368;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.btn-cancelar:hover {
+  background: #f4efe6;
+}
+
+.btn-confirmar {
+  background-color: #1e2a4a;
+  color: #f4efe6;
+  border: none;
+  border-radius: 4px;
+  padding: 10px 24px;
+  font-size: 0.925rem;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.btn-confirmar:hover:not(:disabled) {
+  background-color: #2c3a5c;
+}
+
+.btn-confirmar:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.btn-confirmar .spinner-reset {
+  border-color: rgba(244, 239, 230, 0.25);
+  border-top-color: rgba(244, 239, 230, 0.85);
+}
+
+/* ── Erros de cadastro ── */
+
+.erro-cadastro {
+  font-size: 0.85rem;
+  color: #dc2626;
+  margin: 4px 0 8px;
+}
+
+/* ── Overlay de sincronização bloqueante ── */
+
+.overlay-sync {
+  position: fixed;
+  inset: 0;
+  background: rgba(30, 42, 74, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  backdrop-filter: blur(3px);
+  pointer-events: all;
+}
+
+.sync-conteudo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.spinner-sync {
+  display: inline-block;
+  width: 40px;
+  height: 40px;
+  border: 3px solid rgba(244, 239, 230, 0.25);
+  border-top-color: #b8954a;
+  border-radius: 50%;
+  animation: spin-sync 0.8s linear infinite;
+}
+
+@keyframes spin-sync {
+  to { transform: rotate(360deg); }
+}
+
+.sync-texto {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #f4efe6;
+  letter-spacing: 0.04em;
+  margin: 0;
+}

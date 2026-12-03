@@ -20,6 +20,8 @@ function stripUndefined<T>(obj: T): T {
   return JSON.parse(JSON.stringify(obj));
 }
 
+interface FalhaPendente { rotulo: string; operacao: () => Promise<void>; }
+
 const STORAGE_KEY_PREFIX = 'partilha_legal_espolios_v1';
 
 @Injectable({ providedIn: 'root' })
@@ -27,6 +29,9 @@ export class EspolioRepository {
 
   private auth = inject(Auth);
   private firestore = inject(Firestore);
+
+  private readonly filasPorEspolio = new Map<string, Promise<void>>();
+  private readonly falhasPendentes = new Map<string, FalhaPendente>();
 
   get uid(): string | null { return this.auth.currentUser?.uid ?? null; }
 
@@ -64,15 +69,81 @@ export class EspolioRepository {
   // ── Firestore ─────────────────────────────────────────────────────────────────
 
   salvarFirestore(espolio: Espolio): void {
-    this.persistirEspolioFirestore(espolio).catch(err => console.error('[Firestore] setDoc error:', err));
+    // Falha já registrada pela cauda da fila; o resultado é ignorado conscientemente (fire-and-forget).
+    void this.persistirEspolioFirestore(espolio).catch(() => undefined);
   }
 
   removerFirestore(id: string): void {
-    const ref = doc(this.firestore, 'espolios', id);
-    deleteDoc(ref).catch(err => console.error('[Firestore] deleteDoc error:', err));
+    void this.enfileirarOperacao(id, 'deleteDoc', () => deleteDoc(doc(this.firestore, 'espolios', id)))
+      .catch(() => undefined);
+  }
+
+  /**
+   * Resolve somente quando todas as operações enfileiradas terminaram E nenhuma alteração ficou sem
+   * persistir. Uma operação que falhou é reexecutada uma vez aqui; se continuar falhando, rejeita —
+   * para que logout e sincronização não descartem o cache local com dados ainda não confirmados.
+   */
+  async aguardarOperacoesPendentes(): Promise<void> {
+    await this.aguardarFilas();
+
+    const falhas = [...this.falhasPendentes];
+    if (falhas.length > 0) {
+      await Promise.allSettled(falhas.map(([id, falha]) => this.enfileirarOperacao(
+        id,
+        falha.rotulo,
+        // Só reexecuta se esta continua sendo a falha mais recente do inventário.
+        () => this.falhasPendentes.get(id) === falha ? falha.operacao() : Promise.resolve(),
+        falha
+      )));
+      await this.aguardarFilas();
+    }
+
+    if (this.falhasPendentes.size > 0) {
+      throw new Error('Existem alterações ainda não persistidas no servidor.');
+    }
+  }
+
+  private async aguardarFilas(): Promise<void> {
+    while (this.filasPorEspolio.size > 0) {
+      await Promise.all([...this.filasPorEspolio.values()]);
+    }
+  }
+
+  /**
+   * Serializa as operações remotas de um mesmo inventário (setDoc/deleteDoc) na ordem solicitada.
+   * IDs diferentes não se bloqueiam. Retorna o resultado da operação (pode rejeitar); a cauda da fila
+   * sempre resolve para não travar as próximas operações. A falha fica registrada em
+   * `falhasPendentes` até uma operação posterior do mesmo ID ter sucesso.
+   */
+  private enfileirarOperacao(
+    id: string,
+    rotulo: string,
+    operacao: () => Promise<void>,
+    falhaExistente?: FalhaPendente
+  ): Promise<void> {
+    const anterior = this.filasPorEspolio.get(id) ?? Promise.resolve();
+    const falhaDestaOperacao: FalhaPendente = falhaExistente ?? { rotulo, operacao };
+    const resultado = anterior.then(operacao).then(
+      () => { this.falhasPendentes.delete(id); },
+      (erro: unknown) => {
+        this.falhasPendentes.set(id, falhaDestaOperacao);
+        throw erro;
+      }
+    );
+    const cauda = resultado.catch(err => {
+      console.error(`[Firestore] ${rotulo} error:`, err);
+    });
+    this.filasPorEspolio.set(id, cauda);
+    void cauda.then(() => {
+      if (this.filasPorEspolio.get(id) === cauda) this.filasPorEspolio.delete(id);
+    });
+    return resultado;
   }
 
   async sincronizar(uid: string): Promise<void> {
+    // Operações locais já solicitadas precisam chegar ao Firestore antes de ler o estado remoto.
+    await this.aguardarOperacoesPendentes();
+
     const espoliosLocais = this.sanitizarRascunhosLocais(uid);
     const promoveuRascunhos = await this.persistirRascunhosSemUsuario(uid, espoliosLocais);
     if (promoveuRascunhos) {
@@ -129,9 +200,15 @@ export class EspolioRepository {
     }
   }
 
-  private async persistirEspolioFirestore(espolio: Espolio): Promise<void> {
-    const ref = doc(this.firestore, 'espolios', espolio.id);
-    await setDoc(ref, stripUndefined(espolio));
+  /** Captura o snapshot agora e grava pela fila do ID; o resultado é aguardável. */
+  private persistirEspolioFirestore(espolio: Espolio): Promise<void> {
+    const snapshot = stripUndefined(espolio);
+    return this.enfileirarOperacao(snapshot.id, 'setDoc', () => this.gravarSnapshot(snapshot));
+  }
+
+  private async gravarSnapshot(snapshot: Espolio): Promise<void> {
+    const ref = doc(this.firestore, 'espolios', snapshot.id);
+    await setDoc(ref, snapshot);
   }
 
   private storageKey(uid: string | null): string {

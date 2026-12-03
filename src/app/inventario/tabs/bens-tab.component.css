@@ -1,0 +1,99 @@
+.bens-secao {
+}
+
+.bens-linha {
+  display: flex;
+  gap: 24px;
+}
+
+@media (max-width: 900px) {
+  .bens-linha {
+    flex-direction: column;
+  }
+
+  .bens-coluna {
+    flex: unset;
+    width: 100%;
+  }
+}
+
+.bens-coluna {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+}
+
+.bens-coluna-bens,
+.bens-coluna-dividas,
+.bens-coluna-colacao,
+.bens-coluna-testamento {
+  background: #fff;
+  border-color: rgba(184, 149, 74, 0.3);
+  border-top: 3px solid #1e2a4a;
+}
+
+
+.secao-descricao {
+  font-size: 0.8rem;
+  color: #6b7280;
+  margin: -8px 0 0;
+  line-height: 1.4;
+}
+
+.card-divida {
+  border-color: #fca5a5;
+}
+
+.card-valor-divida {
+  color: #dc2626;
+}
+
+.card-colacao {
+  border-color: #fcd34d;
+}
+
+.card-valor-colacao {
+  color: #d97706;
+}
+
+.secao-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 14px 18px;
+  margin-bottom: 8px;
+}
+
+.secao-total-label {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #1a1a1a;
+}
+
+.secao-total-valor {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #1a1a1a;
+}
+
+.bens-coluna-bens .secao-total {
+  background: #e0eeff;
+  border-color: #bfdbfe;
+}
+
+.bens-coluna-dividas .secao-total {
+  background: #ffe4e4;
+  border-color: #fecaca;
+}
+
+.bens-coluna-colacao .secao-total {
+  background: #fef9c3;
+  border-color: #fde68a;
+}

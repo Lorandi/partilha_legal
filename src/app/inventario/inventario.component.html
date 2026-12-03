@@ -1,0 +1,481 @@
+@if (espolio) {
+  <div class="pagina">
+
+    <div class="inventario-topo">
+      <header class="cabecalho">
+        <div class="cabecalho-info">
+          <h1 class="titulo">{{ espolio.nomeCalculo }}</h1>
+          <p class="subtitulo">
+            {{ espolio.nomeFalecido }} &middot; {{ formatarData(espolio.dataFalecimento) }}
+            @if (espolio.estadoItcmd) { &middot; Localidade: {{ espolio.estadoItcmd }} }
+          </p>
+        </div>
+        <div class="cabecalho-acoes">
+          <button class="btn-icone" (click)="voltar()" aria-label="Voltar para a lista">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5M12 5l-7 7 7 7"/>
+            </svg>
+            <span class="btn-tooltip">Voltar</span>
+          </button>
+          <button class="btn-icone" (click)="abrirModalEdicao()" aria-label="Editar dados do espólio">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+            </svg>
+            <span class="btn-tooltip">Editar dados</span>
+          </button>
+          <button class="btn-icone btn-icone-perigo" (click)="deletar()" aria-label="Excluir espólio">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+            </svg>
+            <span class="btn-tooltip">Excluir</span>
+          </button>
+        </div>
+      </header>
+  
+      <nav class="abas">
+        @for (aba of abas; track aba.id) {
+          <button
+            class="aba"
+            [class.ativa]="abaAtiva === aba.id"
+            (click)="selecionarAba(aba.id)"
+          >
+            {{ aba.label }}
+          </button>
+        }
+      </nav>
+    </div>
+
+    <main class="conteudo">
+
+      <!-- Herdeiros -->
+      @if (abaAtiva === 'herdeiros') {
+        <app-herdeiros-tab
+          [espolio]="espolio"
+          (adicionar)="abrirModalHerdeiro()"
+          (editar)="editarHerdeiro($event)"
+          (remover)="solicitarRemoverHerdeiro($event)"
+        />
+      }
+
+      @if (abaAtiva === 'bens') {
+        <app-bens-tab
+          [espolio]="espolio"
+          [resultado]="resultado"
+          (adicionarBem)="abrirModalBem()"
+          (editarBem)="editarBem($event.id, $event.descricao, $event.tipo, $event.valor, $event.natureza, $event.ufItcmd)"
+          (removerBem)="solicitarRemoverBem($event)"
+          (adicionarDivida)="abrirModalDivida()"
+          (editarDivida)="editarDivida($event)"
+          (removerDivida)="solicitarRemoverDivida($event)"
+          (adicionarColacao)="abrirModalColacao()"
+          (editarColacao)="editarColacao($event)"
+          (removerColacao)="solicitarRemoverColacao($event)"
+          (abrirTestamento)="abrirModalTestamento()"
+          (editarTestamento)="editarItemTestamento($event.item)"
+          (removerTestamento)="solicitarRemoverItemTestamento($event)"
+        />
+      }
+
+    </main>
+
+  </div>
+
+  @if (confirmacaoExclusao) {
+    <app-confirm-delete-modal
+      [titulo]="confirmacaoExclusao.titulo"
+      [mensagem]="confirmacaoExclusao.mensagem"
+      [detalhes]="confirmacaoExclusao.detalhes"
+      (confirmar)="confirmarExclusao()"
+      (cancelar)="cancelarExclusao()"
+    />
+  }
+
+  <!-- Modal Testamento -->
+  @if (modalTestamentoAberto) {
+    <div class="overlay" (click)="onOverlayTestamentoClick($event)">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-testamento-titulo">
+        <h2 id="modal-testamento-titulo" class="modal-titulo">
+          {{ modoEdicaoTestamento ? 'Editar item de testamento' : 'Adicionar item de testamento' }}
+        </h2>
+        <form [formGroup]="formTestamento" (ngSubmit)="onSubmitTestamento()" novalidate>
+          <div class="campo">
+            <label for="testamentoHerdeiroModal">Herdeiro</label>
+            <select #herdeiroTestamentoInput id="testamentoHerdeiroModal" formControlName="herdeiroId"
+                    [attr.disabled]="modoEdicaoTestamento ? true : null">
+              <option value="" disabled>Selecione</option>
+              @for (h of herdeirosDisponiveisTestamento; track h.id) {
+                <option [value]="h.id">{{ h.nome }} ({{ h.parentesco }})</option>
+              }
+            </select>
+            <span class="campo-hint">Apenas herdeiros vivos podem receber testamento.</span>
+          </div>
+          <div class="campo">
+            <label for="testamentoBemModal">Bem vinculado</label>
+            <select id="testamentoBemModal" formControlName="bemId"
+                    [attr.disabled]="modoEdicaoTestamento ? true : null"
+                    (change)="onTestamentoBemChange()">
+              <option value="" disabled>Selecione</option>
+              @for (b of espolio.bens; track b.id) {
+                <option [value]="b.id">{{ b.descricao }} ({{ b.valor | currency:'BRL':'symbol':'1.2-2' }})</option>
+              }
+            </select>
+            @if (formTestamento.get('bemId')?.value) {
+              <span class="campo-hint">Saldo disponível: {{ getSaldoDisponivelBemModal(formTestamento.get('bemId')?.value) | number:'1.2-2' }}%</span>
+            }
+            @if (temDivisaoManual) {
+              <div class="aviso aviso-alerta">A divisão manual existente será invalidada ao salvar esta alteração.</div>
+            }
+          </div>
+          <div class="atribuicao-modal-linha">
+            <div class="atribuicao-modal-campo">
+              <label class="modal-label" for="testamentoPercentualBemModal">% do bem</label>
+              <input id="testamentoPercentualBemModal" type="number"
+                     class="modal-input"
+                     formControlName="percentualBem"
+                     min="0.000001"
+                     [max]="getSaldoDisponivelBemModal(formTestamento.get('bemId')?.value ?? '')"
+                     step="0.000001"
+                     [attr.disabled]="!formTestamento.get('bemId')?.value ? true : null"
+                     (input)="onTestamentoPercentualBemChange()" />
+              @if (formTestamento.get('bemId')?.value) {
+                <span class="campo-hint">Máx: {{ getSaldoDisponivelBemModal(formTestamento.get('bemId')?.value ?? '') | number:'1.2-2' }}%</span>
+              }
+            </div>
+            <div class="atribuicao-modal-campo">
+              <label class="modal-label" for="testamentoValorModal">Valor (R$)</label>
+              <input id="testamentoValorModal" type="text"
+                     class="modal-input"
+                     appBrlCurrencyInput
+                     formControlName="valor"
+                     min="0.01" max="999999999.99"
+                     (input)="onTestamentoValorChange()" />
+              @if (resultado?.parteDisponivel != null) {
+                <span class="campo-hint" [class.vermelho-valor]="saldoRemanescenteTestamento < 0">
+                  Saldo disp.: {{ saldoRemanescenteTestamento | currency:'BRL':'symbol':'1.2-2' }}
+                </span>
+              }
+            </div>
+          </div>
+          @if (erroTestamentoSaldo) {
+            <span class="campo-erro">{{ erroTestamentoSaldo }}</span>
+          }
+          <div class="modal-acoes">
+            <button type="button" class="btn-cancelar-modal" (click)="fecharModalTestamento()">Cancelar</button>
+            <button type="submit" class="btn-confirmar" [disabled]="formTestamento.invalid || !!erroTestamentoSaldo">
+              {{ modoEdicaoTestamento ? 'Salvar' : 'Adicionar' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Modal Bem -->
+  @if (modalBemAberto) {
+    <div class="overlay" (click)="onOverlayBemClick($event)">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-bem-titulo">
+        <h2 id="modal-bem-titulo" class="modal-titulo">
+          {{ modoEdicaoBem ? 'Editar bem' : 'Adicionar bem' }}
+        </h2>
+        <form [formGroup]="formBem" (ngSubmit)="onSubmitBem()" novalidate>
+          <div class="campo">
+            <label for="bemDescricao">Descri&ccedil;&atilde;o</label>
+            <input #descricaoBemInput id="bemDescricao" type="text" formControlName="descricao" placeholder="Ex: Apartamento Rua das Flores"
+              [appTextLimit]="tipoLimiteTexto.TEXTO_CURTO" [maxlength]="limiteCaracteresTexto[tipoLimiteTexto.TEXTO_CURTO]" />
+          </div>
+          <div class="campo">
+            <label for="bemTipo">Tipo</label>
+            <select id="bemTipo" formControlName="tipo" [attr.disabled]="modoEdicaoBem ? true : null">
+              <option value="" disabled>Selecione</option>
+              <option *ngFor="let t of tiposBem" [value]="t">{{ t }}</option>
+            </select>
+          </div>
+          <div class="campo">
+            <label for="bemValor">Valor (R$)</label>
+            <input id="bemValor" type="text" appBrlCurrencyInput formControlName="valor" min="0.01" max="999999999.99" />
+          </div>
+          <div class="campo">
+            <label for="bemNatureza">Natureza</label>
+            <select id="bemNatureza" formControlName="natureza">
+              <option value="" disabled>Selecione</option>
+              <option *ngFor="let n of naturezas" [value]="n.value">{{ n.label }}</option>
+            </select>
+          </div>
+          @if (formBem.get('tipo')?.value === 'Imóvel') {
+            <div class="campo">
+              <label for="bemUfItcmd">UF do imóvel</label>
+              <select id="bemUfItcmd" formControlName="ufItcmd">
+                <option [ngValue]="null">Usar localidade de abertura</option>
+                <option *ngFor="let uf of ufs" [value]="uf">{{ uf }}</option>
+              </select>
+            </div>
+          }
+          <div class="modal-acoes">
+            <button type="button" class="btn-cancelar-modal" (click)="fecharModalBem()">Cancelar</button>
+            <button type="submit" class="btn-confirmar" [disabled]="formBem.invalid">
+              {{ modoEdicaoBem ? 'Salvar' : 'Adicionar' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Modal Divida -->
+  @if (modalDividaAberto) {
+    <div class="overlay" (click)="onOverlayDividaClick($event)">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-divida-titulo">
+        <h2 id="modal-divida-titulo" class="modal-titulo">
+          {{ modoEdicaoDivida ? 'Editar dívida' : 'Adicionar dívida' }}
+        </h2>
+        <form [formGroup]="formDivida" (ngSubmit)="onSubmitDivida()" novalidate>
+          <div class="campo">
+            <label for="dividaDescricaoModal">Descri&ccedil;&atilde;o</label>
+            <input #descricaoDividaInput id="dividaDescricaoModal" type="text" formControlName="descricao" placeholder="Ex: Débitos fiscais"
+              [appTextLimit]="tipoLimiteTexto.TEXTO_CURTO" [maxlength]="limiteCaracteresTexto[tipoLimiteTexto.TEXTO_CURTO]" />
+          </div>
+          <div class="campo">
+            <label for="dividaValorModal">Valor (R$)</label>
+            <input id="dividaValorModal" type="text" appBrlCurrencyInput formControlName="valor" min="0.01" max="999999999.99" />
+          </div>
+          <div class="modal-acoes">
+            <button type="button" class="btn-cancelar-modal" (click)="fecharModalDivida()">Cancelar</button>
+            <button type="submit" class="btn-confirmar" [disabled]="formDivida.invalid">
+              {{ modoEdicaoDivida ? 'Salvar' : 'Adicionar' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Modal Colacao -->
+  @if (modalColacaoAberto) {
+    <div class="overlay" (click)="onOverlayColacaoClick($event)">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-colacao-titulo">
+        <h2 id="modal-colacao-titulo" class="modal-titulo">
+          {{ modoEdicaoColacao ? 'Editar doação em vida' : 'Adicionar doação em vida (Colação)' }}
+        </h2>
+        <form [formGroup]="formColacao" (ngSubmit)="onSubmitColacao()" novalidate>
+          <div class="campo">
+            <label for="colacaoHerdeiroModal">Herdeiro</label>
+            <select #herdeiroColacaoInput id="colacaoHerdeiroModal" formControlName="herdeiroId">
+              <option value="" disabled>Selecione</option>
+              @for (h of herdeirosElegiveisColacao; track h.id) {
+                <option [value]="h.id">{{ h.nome }} ({{ h.parentesco }})</option>
+              }
+            </select>
+            @if (herdeirosElegiveisColacao.length === 0) {
+              <span class="campo-hint">Nenhum herdeiro necessário cadastrado (filhos, netos ou cônjuge).</span>
+            }
+          </div>
+          <div class="campo">
+            <label for="colacaoDescricaoModal">Descri&ccedil;&atilde;o</label>
+            <input id="colacaoDescricaoModal" type="text" formControlName="descricao" placeholder="Ex: Doação de imóvel em 2018" maxlength="30"
+              [appTextLimit]="tipoLimiteTexto.TEXTO_CURTO" />
+            @if (formColacao.get('descricao')?.value?.length === 30) {
+              <p class="erro">Limite de 30 caracteres atingido.</p>
+            }
+          </div>
+          <div class="campo">
+            <label for="colacaoValorModal">Valor (R$)</label>
+            <input id="colacaoValorModal" type="text" appBrlCurrencyInput formControlName="valor" min="0.01" max="999999999.99" />
+          </div>
+          <div class="modal-acoes">
+            <button type="button" class="btn-cancelar-modal" (click)="fecharModalColacao()">Cancelar</button>
+            <button type="submit" class="btn-confirmar" [disabled]="formColacao.invalid">
+              {{ modoEdicaoColacao ? 'Salvar' : 'Adicionar' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  @if (modalHerdeiroAberto) {
+    <div class="overlay" (click)="onOverlayHerdeiroClick($event)">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-herdeiro-titulo">
+        <h2 id="modal-herdeiro-titulo" class="modal-titulo">
+          {{ modoEdicaoHerdeiro ? 'Editar herdeiro' : 'Adicionar herdeiro' }}
+        </h2>
+
+        <form [formGroup]="formHerdeiro" (ngSubmit)="onSubmitHerdeiro()" novalidate>
+          <div class="campo">
+            <label for="herdNome">Nome</label>
+            <input
+              #nomeHerdeiroInput
+              id="herdNome"
+              type="text"
+              formControlName="nome"
+              placeholder="Nome completo"
+              maxlength="30"
+              [appTextLimit]="tipoLimiteTexto.TEXTO_CURTO"
+            />
+            @if (formHerdeiro.get('nome')?.value?.length === 30) {
+              <p class="erro">Limite de 30 caracteres atingido.</p>
+            }
+          </div>
+
+          <div class="campo">
+            <label for="herdParentesco">Parentesco</label>
+            <select id="herdParentesco" formControlName="parentesco">
+              <option value="" disabled>Selecione</option>
+              <option *ngFor="let p of parentescos" [value]="p">{{ p }}</option>
+            </select>
+          </div>
+
+          @if (exibirNaturezaIrmao) {
+            <div class="campo">
+              <label for="herdNatureza">Vínculo parental</label>
+              <select id="herdNatureza" formControlName="natureza">
+                <option [ngValue]="null" disabled>Selecione</option>
+                <option value="BILATERAL">Bilateral (mesmo pai e mãe)</option>
+                <option value="UNILATERAL">Unilateral (apenas pai ou mãe em comum)</option>
+              </select>
+            </div>
+          }
+
+          @if (exibirPreMorto) {
+            <div class="campo campo-checkbox">
+              <label class="checkbox-label">
+                <input type="checkbox" formControlName="falecido" />
+                Pré-morto
+              </label>
+              <span class="campo-hint">Herdeiro falecido antes da abertura da sucessão</span>
+            </div>
+          }
+
+          @if (exibirAscendente) {
+            <div class="campo">
+              <label for="herdAscendenteId">{{ labelAscendente }}</label>
+              <select id="herdAscendenteId" formControlName="ascendenteId">
+                <option [ngValue]="null" disabled>Selecione</option>
+                <option *ngFor="let asc of opcoesAscendente" [value]="asc.id">{{ asc.nome }}</option>
+              </select>
+              @if (hintAscendente) {
+                <span class="campo-hint">{{ hintAscendente }}</span>
+              }
+            </div>
+          }
+
+          @if (exibirRepresenta) {
+            <div class="campo">
+              <label for="herdRepresentaId">Vínculo opcional</label>
+              <select id="herdRepresentaId" formControlName="representaId">
+                <option [ngValue]="null">&mdash; Nenhum &mdash;</option>
+                <option *ngFor="let f of opcoesVinculoOutro" [value]="f.id">{{ f.nome }} ({{ f.parentesco }})</option>
+              </select>
+              <span class="campo-hint">Opcional. Pode apontar para qualquer herdeiro ou ficar em branco; só gera representação sucessória quando a cadeia for juridicamente válida.</span>
+            </div>
+          }
+
+          @if (espolio!.temConjuge && formHerdeiro.get('parentesco')?.value === 'Filho(a)') {
+            <div class="campo campo-checkbox">
+              <label class="checkbox-label">
+                <input type="checkbox" formControlName="comum" />
+                Filho(a) comum ao casal
+              </label>
+              <span class="campo-hint">Art. 1.832 CC &mdash; desmarcado quando o filho &eacute; exclusivo do falecido</span>
+            </div>
+          }
+
+          @if (erroConjuge) {
+            <p class="erro">J&aacute; existe um c&ocirc;njuge cadastrado.</p>
+          }
+
+          <div class="modal-acoes">
+            <button type="button" class="btn-cancelar-modal" (click)="fecharModalHerdeiro()">
+              Cancelar
+            </button>
+            <button type="submit" class="btn-confirmar" [disabled]="formHerdeiro.invalid">
+              {{ modoEdicaoHerdeiro ? 'Salvar' : 'Adicionar' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  @if (modalEdicaoAberto) {
+    <div class="overlay" (click)="onOverlayEdicaoClick($event)">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-edicao-titulo">
+        <h2 id="modal-edicao-titulo" class="modal-titulo">Editar dados do esp&oacute;lio</h2>
+
+        <form [formGroup]="formEdicao" (ngSubmit)="onSubmitEdicao()" novalidate>
+          <div class="campo">
+            <label for="editNomeCalculo">Nome do c&aacute;lculo</label>
+            <input
+              #nomeCalculoEdicaoInput
+              id="editNomeCalculo"
+              type="text"
+              formControlName="nomeCalculo"
+              placeholder="Ex: Esp&oacute;lio Jo&atilde;o Silva"
+              [appTextLimit]="tipoLimiteTexto.TEXTO_CURTO"
+              [maxlength]="limiteCaracteresTexto[tipoLimiteTexto.TEXTO_CURTO]"
+            />
+          </div>
+
+          <div class="campo">
+            <label for="editNomeFalecido">Nome do falecido</label>
+            <input
+              id="editNomeFalecido"
+              type="text"
+              formControlName="nomeFalecido"
+              placeholder="Ex: João Silva"
+              [appTextLimit]="tipoLimiteTexto.TEXTO_CURTO"
+              [maxlength]="limiteCaracteresTexto[tipoLimiteTexto.TEXTO_CURTO]"
+            />
+          </div>
+
+          <div class="campo">
+            <label for="editDataFalecimento">Data do falecimento</label>
+            <input id="editDataFalecimento" type="date" formControlName="dataFalecimento" />
+          </div>
+
+          <div class="campo">
+            <label for="editTemConjuge">Existe c&ocirc;njuge/companheiro?</label>
+            <select id="editTemConjuge" formControlName="temConjuge">
+              <option value="" disabled>Selecione</option>
+              <option value="sim">Sim</option>
+              <option value="nao">N&atilde;o</option>
+            </select>
+          </div>
+
+          @if (exibirRegimeBensEdicao) {
+            <div class="campo">
+              <label for="editRegimeBens">Regime de bens</label>
+              <select id="editRegimeBens" formControlName="regimeBens">
+                <option value="" disabled>Selecione</option>
+                <option *ngFor="let r of regimes" [value]="r.value">{{ r.label }}</option>
+              </select>
+            </div>
+          }
+
+          <div class="campo">
+            <label for="editEstadoItcmd">Localidade de abertura</label>
+            <select id="editEstadoItcmd" formControlName="estadoItcmd">
+              <option [ngValue]="null">Nenhum</option>
+              <option *ngFor="let uf of ufs" [value]="uf">{{ uf }}</option>
+            </select>
+          </div>
+
+          <div class="modal-acoes">
+            <button type="button" class="btn-cancelar-modal" (click)="fecharModalEdicao()">
+              Cancelar
+            </button>
+            <button type="submit" class="btn-confirmar" [disabled]="formEdicao.invalid">
+              Salvar
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+} @else {
+  <div class="vazio-container">
+    <p class="vazio">Nenhum c&aacute;lculo iniciado.</p>
+  </div>
+}

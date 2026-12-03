@@ -17,6 +17,7 @@ class MockEspolioRepository {
   salvarFirestore  = vi.fn();
   removerFirestore = vi.fn();
   sincronizar  = vi.fn().mockResolvedValue(undefined);
+  aguardarOperacoesPendentes = vi.fn().mockResolvedValue(undefined);
 }
 
 describe('EspolioStateService', () => {
@@ -381,7 +382,7 @@ describe('EspolioStateService', () => {
       ]);
     });
 
-    it('remove atribuicoes vinculadas ao herdeiro excluido', () => {
+    it('remove atribuicoes do herdeiro excluido e invalida a divisao manual restante', () => {
       svc.criar({ nomeCalculo: 'X', nomeFalecido: 'Y', dataFalecimento: '2024-01-01', temConjuge: false, regimeBens: null });
       svc.adicionarHerdeiro('Ana', 'Filho(a)');
       svc.adicionarHerdeiro('Bruno', 'Filho(a)');
@@ -396,9 +397,7 @@ describe('EspolioStateService', () => {
 
       svc.removerHerdeiro(ana.id);
 
-      expect(svc.getAtual()!.atribuicoes).toEqual([
-        { herdeiroId: bruno.id, bemId, percentual: 50 }
-      ]);
+      expect(svc.getAtual()!.atribuicoes).toEqual([]);
     });
 
     it('remove descendente via ascendenteId ao excluir ascendente (Filho → Neto)', () => {
@@ -613,7 +612,7 @@ describe('EspolioStateService', () => {
     expect(itens[0].herdeiroId).toBe(anaId);
   });
 
-  it('salvarTestamento: descarta item testamentario que excederia saldo livre considerando atribuicoes manuais existentes', () => {
+  it('salvarTestamento: atribuicao manual existente nao bloqueia o item novo, pois a divisao manual e invalidada', () => {
     svc.criar({ nomeCalculo: 'X', nomeFalecido: 'Y', dataFalecimento: '2024-01-01', temConjuge: false, regimeBens: null });
     svc.adicionarHerdeiro('Ana', 'Filho(a)');
     svc.adicionarHerdeiro('Bob', 'Filho(a)');
@@ -623,16 +622,17 @@ describe('EspolioStateService', () => {
     const anaId = espolio.herdeiros[0].id;
     const bobId = espolio.herdeiros[1].id;
 
-    // Persiste 70% manual para Bob via salvarDivisao para que o estado interno reflita a atribuição
     svc.salvarDivisao([{ bemId, herdeiroId: bobId, percentual: 70, origem: 'MANUAL' }]);
 
-    // Ana tenta 50% por testamento; saldo livre é 30%, então deve ser rejeitado
     svc.salvarTestamento([
       { herdeiroId: anaId, bemId, modo: 'percentual', percentualBem: 50, valor: 50_000 },
     ]);
 
-    const itens = svc.getAtual()!.itensTestamento;
-    expect(itens).toHaveLength(0);
+    const atual = svc.getAtual()!;
+    expect(atual.itensTestamento).toHaveLength(1);
+    expect(atual.atribuicoes).toEqual([
+      expect.objectContaining({ herdeiroId: anaId, bemId, percentual: 50, origem: 'TESTAMENTO' })
+    ]);
   });
 
   it('salvarTestamento: substitui item anterior com mesmo bemId + herdeiroId', () => {
@@ -1227,6 +1227,186 @@ describe('EspolioStateService', () => {
 
       expect(novo.createdAt).toBe(AGORA);
       expect(novo.modifiedAt).toBe(AGORA);
+    });
+  });
+  // ── Invalidação atômica da divisão manual ────────────────────────────────────
+
+  describe('invalidacao atomica da divisao manual', () => {
+    const ANA = 'h-ana';
+    const BOB = 'h-bob';
+    const manualLegado: Atribuicao = { bemId: 'b2', herdeiroId: BOB, percentual: 50 };
+    const manualExplicita: Atribuicao = { bemId: 'b2', herdeiroId: ANA, percentual: 50, origem: 'MANUAL' };
+    const testamentaria: Atribuicao = {
+      bemId: 'b1', herdeiroId: ANA, percentual: 20, naturezaConjuge: 'HERANCA', origem: 'TESTAMENTO', itemTestamentoId: 't1'
+    };
+    const itemT1: ItemTestamento = { id: 't1', herdeiroId: ANA, bemId: 'b1', modo: 'percentual', percentualBem: 20, valor: 20_000 };
+
+    let snapshots: Espolio[];
+
+    function semear(overrides: Partial<Espolio> = {}): void {
+      const e = criarEspolio({
+        id: 'e-atomico',
+        herdeiros: [filho('Ana', { id: ANA }), filho('Bob', { id: BOB })],
+        bens: [{ ...bemComum(100_000), id: 'b1' }, { ...bemComum(60_000), id: 'b2' }],
+        dividas: [{ id: 'd1', descricao: 'Divida', valor: 1_000 }],
+        colacoes: [{ id: 'c1', herdeiroId: ANA, descricao: 'Doacao', valor: 500 }],
+        itensTestamento: [{ ...itemT1 }],
+        atribuicoes: [{ ...manualLegado }, { ...manualExplicita }, { ...testamentaria }],
+        ...overrides
+      });
+      repo.salvarLocal([e]);
+      svc.setAtual('e-atomico');
+      repo.salvarLocal.mockClear();
+      repo.salvarFirestore.mockClear();
+      snapshots = [];
+      repo.salvarFirestore.mockImplementation((esp: Espolio) => { snapshots.push(structuredClone(esp)); });
+    }
+
+    const mutacoes: Array<[string, () => void, boolean]> = [
+      ['adicionarHerdeiro', () => svc.adicionarHerdeiro('Carla', 'Filho(a)'), true],
+      ['atualizarHerdeiro', () => svc.atualizarHerdeiro(ANA, 'Ana Maria', 'Filho(a)'), true],
+      ['removerHerdeiro', () => svc.removerHerdeiro(BOB), true],
+      ['adicionarBem', () => svc.adicionarBem('Casa', 'Imóvel', 10_000, 'comum'), true],
+      ['atualizarBem', () => svc.atualizarBem('b2', 'Casa 2', 'Imóvel', 70_000, 'comum'), true],
+      ['removerBem', () => svc.removerBem('b2'), true],
+      ['adicionarDivida', () => svc.adicionarDivida('Nova', 100), true],
+      ['atualizarDivida', () => svc.atualizarDivida('d1', 'Divida', 2_000), true],
+      ['removerDivida', () => svc.removerDivida('d1'), true],
+      ['adicionarColacao', () => svc.adicionarColacao(BOB, 'Doacao', 100), true],
+      ['atualizarColacao', () => svc.atualizarColacao('c1', ANA, 'Doacao', 900), true],
+      ['removerColacao', () => svc.removerColacao('c1'), true],
+      ['salvarTestamento (mesma lista)', () => svc.salvarTestamento([{ ...itemT1 }]), true],
+    ];
+
+    it.each(mutacoes)('%s: persiste uma unica vez o estado final sem atribuicoes manuais', (_nome, mutar) => {
+      semear();
+
+      mutar();
+
+      expect(repo.salvarLocal).toHaveBeenCalledTimes(1);
+      expect(repo.salvarFirestore).toHaveBeenCalledTimes(1);
+      const persistido = snapshots[0].atribuicoes ?? [];
+      expect(persistido.filter(a => (a.origem ?? 'MANUAL') !== 'TESTAMENTO')).toEqual([]);
+      expect(persistido).toEqual([expect.objectContaining({ origem: 'TESTAMENTO', itemTestamentoId: 't1', bemId: 'b1', herdeiroId: ANA })]);
+      const local = repo.listarLocal()[0].atribuicoes ?? [];
+      expect(local).toEqual(persistido);
+    });
+
+    it('atualizarEspolio: edicao somente de nome, falecido, data e UF preserva a divisao manual', () => {
+      semear();
+
+      svc.atualizarEspolio({
+        nomeCalculo: 'Novo nome', nomeFalecido: 'Outro', dataFalecimento: '2023-05-05',
+        temConjuge: false, regimeBens: null, estadoItcmd: 'SP'
+      });
+
+      expect(repo.salvarLocal).toHaveBeenCalledTimes(1);
+      expect(repo.salvarFirestore).toHaveBeenCalledTimes(1);
+      expect(snapshots[0].atribuicoes).toEqual([manualLegado, manualExplicita, testamentaria]);
+      expect(snapshots[0].nomeCalculo).toBe('Novo nome');
+    });
+
+    it('atualizarEspolio: mudar temConjuge invalida manuais e preserva testamentarias em uma unica persistencia', () => {
+      semear();
+
+      svc.atualizarEspolio({
+        nomeCalculo: 'Teste', nomeFalecido: 'João Silva', dataFalecimento: '2024-01-01',
+        temConjuge: true, regimeBens: 'comunhao_parcial', estadoItcmd: null
+      });
+
+      expect(repo.salvarLocal).toHaveBeenCalledTimes(1);
+      expect(repo.salvarFirestore).toHaveBeenCalledTimes(1);
+      expect(snapshots[0].atribuicoes).toEqual([testamentaria]);
+    });
+
+    it('atualizarEspolio: mudar somente regimeBens invalida manuais', () => {
+      semear({ temConjuge: true, regimeBens: 'comunhao_parcial' });
+
+      svc.atualizarEspolio({
+        nomeCalculo: 'Teste', nomeFalecido: 'João Silva', dataFalecimento: '2024-01-01',
+        temConjuge: true, regimeBens: 'separacao_convencional', estadoItcmd: null
+      });
+
+      expect(repo.salvarFirestore).toHaveBeenCalledTimes(1);
+      expect(snapshots[0].atribuicoes).toEqual([testamentaria]);
+    });
+
+    it('salvarTestamento: item novo invalida manuais e reconstroi testamentarias antes de persistir', () => {
+      semear();
+
+      svc.salvarTestamento([
+        { ...itemT1 },
+        { id: 't2', herdeiroId: BOB, bemId: 'b2', modo: 'percentual', percentualBem: 40, valor: 24_000 }
+      ]);
+
+      expect(repo.salvarLocal).toHaveBeenCalledTimes(1);
+      expect(repo.salvarFirestore).toHaveBeenCalledTimes(1);
+      expect(snapshots[0].atribuicoes).toEqual([
+        expect.objectContaining({ origem: 'TESTAMENTO', itemTestamentoId: 't1', percentual: 20 }),
+        expect.objectContaining({ origem: 'TESTAMENTO', itemTestamentoId: 't2', bemId: 'b2', herdeiroId: BOB, percentual: 40 })
+      ]);
+    });
+
+    it('salvarTestamento: remover o ultimo item invalida manuais e elimina testamentarias', () => {
+      semear();
+
+      svc.salvarTestamento([]);
+
+      expect(repo.salvarLocal).toHaveBeenCalledTimes(1);
+      expect(repo.salvarFirestore).toHaveBeenCalledTimes(1);
+      expect(snapshots[0].itensTestamento).toEqual([]);
+      expect(snapshots[0].atribuicoes).toEqual([]);
+    });
+
+    it('salvarTestamento: nao rejeita novo testamento por causa de atribuicao manual que sera removida', () => {
+      semear({ atribuicoes: [{ bemId: 'b1', herdeiroId: BOB, percentual: 90, origem: 'MANUAL' }], itensTestamento: [] });
+
+      svc.salvarTestamento([{ id: 't9', herdeiroId: ANA, bemId: 'b1', modo: 'percentual', percentualBem: 50, valor: 50_000 }]);
+
+      expect(snapshots[0].itensTestamento).toHaveLength(1);
+      expect(snapshots[0].atribuicoes).toEqual([expect.objectContaining({ origem: 'TESTAMENTO', itemTestamentoId: 't9', percentual: 50 })]);
+    });
+
+    it('removerHerdeiro: remove entidades do herdeiro e entrega estado consistente ao Firestore', () => {
+      semear({
+        colacoes: [{ id: 'c1', herdeiroId: BOB, descricao: 'Doacao', valor: 500 }],
+        itensTestamento: [{ ...itemT1 }, { id: 't2', herdeiroId: BOB, bemId: 'b2', modo: 'percentual', percentualBem: 10, valor: 6_000 }]
+      });
+
+      svc.removerHerdeiro(BOB);
+
+      expect(repo.salvarFirestore).toHaveBeenCalledTimes(1);
+      expect(snapshots[0].herdeiros.map(h => h.id)).toEqual([ANA]);
+      expect(snapshots[0].colacoes).toEqual([]);
+      expect(snapshots[0].itensTestamento.map(i => i.id)).toEqual(['t1']);
+      expect(snapshots[0].atribuicoes).toEqual([testamentaria]);
+    });
+  });
+
+  // ── Espera de persistência pendente ──────────────────────────────────────────
+
+  describe('aguardarPersistenciaPendente', () => {
+    it('delega exatamente uma vez ao repository e permanece pendente ate ele resolver', async () => {
+      let resolver!: () => void;
+      repo.aguardarOperacoesPendentes.mockReturnValueOnce(new Promise<void>(res => { resolver = res; }));
+      let concluida = false;
+
+      const promessa = svc.aguardarPersistenciaPendente().then(() => { concluida = true; });
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(repo.aguardarOperacoesPendentes).toHaveBeenCalledTimes(1);
+      expect(concluida).toBe(false);
+
+      resolver();
+      await promessa;
+      expect(concluida).toBe(true);
+    });
+
+    it('propaga a rejeicao do repository', async () => {
+      repo.aguardarOperacoesPendentes.mockRejectedValueOnce(new Error('falha'));
+
+      await expect(svc.aguardarPersistenciaPendente()).rejects.toThrow('falha');
     });
   });
 });
