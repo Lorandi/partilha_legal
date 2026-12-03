@@ -6,34 +6,56 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Documento resultante do perfil: exatamente uid, nome, email e lastLoginAt, todos string.
+    function administrador() {
+      return autenticado()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // Documento resultante do perfil: dados básicos, plano demonstrativo e último login.
     function perfilTemFormatoValido(uid) {
       return request.resource.data.keys()
-          .hasAll(['uid', 'nome', 'email', 'lastLoginAt'])
+          .hasAll(['uid', 'nome', 'email', 'plano', 'lastLoginAt'])
         && request.resource.data.keys()
-          .hasOnly(['uid', 'nome', 'email', 'lastLoginAt'])
+          .hasOnly(['uid', 'nome', 'email', 'plano', 'lastLoginAt'])
         && request.resource.data.uid == uid
         && request.resource.data.uid is string
         && request.resource.data.nome is string
         && request.resource.data.email is string
+        && request.resource.data.plano in ['free', 'pro']
         && request.resource.data.lastLoginAt is string;
+    }
+
+    // O documento é criado manualmente no console para a conta administrativa única.
+    match /admins/{uid} {
+      allow read: if autenticado() && request.auth.uid == uid;
+      allow write: if false;
     }
 
     // Perfil mínimo do usuário.
     match /users/{uid} {
-      allow read: if autenticado() && request.auth.uid == uid;
+      allow read: if administrador() || (autenticado() && request.auth.uid == uid);
 
       allow create: if autenticado()
         && request.auth.uid == uid
-        && perfilTemFormatoValido(uid);
+        && perfilTemFormatoValido(uid)
+        && request.resource.data.plano == 'free';
 
       // O documento resultante deve continuar completo e o uid existente não pode ser trocado.
-      allow update: if autenticado()
-        && request.auth.uid == uid
-        && perfilTemFormatoValido(uid)
-        && (!('uid' in resource.data) || resource.data.uid == uid);
+      allow update: if (administrador()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['plano'])
+          && perfilTemFormatoValido(uid))
+        || (autenticado()
+          && request.auth.uid == uid
+          && perfilTemFormatoValido(uid)
+          && (!('uid' in resource.data) || resource.data.uid == uid)
+          && (!('plano' in resource.data) || request.resource.data.plano == resource.data.plano));
 
       allow delete: if false;
+    }
+
+    match /itcmd_parametros/{uf} {
+      allow read: if true;
+      allow write: if administrador();
     }
 
     // Inventários: acesso restrito ao proprietário (campo userId).

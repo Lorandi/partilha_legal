@@ -25,8 +25,6 @@ export class ItcmdTabComponent {
   private itcmdParametros = inject(ITCMD_PARAMETROS);
 
   readonly dataBaseParametros = ITCMD_PARAMETROS_REFERENCIA;
-  readonly avisoEstimativa =
-    'Estimativa informativa de ITCMD. As regras, bases, isenções, faixas e indexadores devem ser conferidos na legislação estadual vigente e com profissional habilitado.';
 
   mostrarModalAliquotasItcmd = false;
 

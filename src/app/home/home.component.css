@@ -272,6 +272,11 @@
   color: #4a5368;
 }
 
+.usuario-identidade { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.plano-badge { padding: 2px 7px; border-radius: 999px; font-size: .65rem; font-weight: 700; text-transform: uppercase; }
+.plano-free { color: #4b5563; background: #e5e7eb; }
+.plano-pro { color: #6b4e00; background: #f3e3af; }
+
 .btn-logout {
   background: none;
   border: 1px solid #e0d8cc;

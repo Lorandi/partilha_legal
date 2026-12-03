@@ -2101,7 +2101,7 @@ describe('InventarioComponent - relatorio no template real', () => {
     return Array.from(bloco(fixture).querySelectorAll('.print-secao-titulo')).map(e => (e.textContent ?? '').trim());
   }
 
-  it('renderiza as sete secoes quando todas estao marcadas, com identificacao neutra e aviso', async () => {
+  it('renderiza as sete secoes quando todas estao marcadas, com identificacao neutra e sem o aviso removido', async () => {
     const { fixture } = await renderizar();
 
     expect(titulos(fixture)).toEqual([
@@ -2110,8 +2110,8 @@ describe('InventarioComponent - relatorio no template real', () => {
     ]);
     const texto = bloco(fixture).textContent ?? '';
     expect(texto).toContain('Partilha Legal');
-    expect(texto).toContain('Estimativa informativa de ITCMD');
-    expect(texto).toContain('legislação estadual vigente');
+    expect(texto).not.toContain('Estimativa informativa de ITCMD');
+    expect(texto).not.toContain('não substitui orientação jurídica ou fiscal');
   });
 
   function alternarCheckbox(fixture: ComponentFixture<InventarioComponent>, indice: number, marcado: boolean): void {

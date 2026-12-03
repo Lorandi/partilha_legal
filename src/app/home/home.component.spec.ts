@@ -552,6 +552,7 @@ describe('HomeComponent', () => {
 
       expect(compGoogle.sincronizacaoInicialEmAndamento).toBe(false);
       expect(compGoogle.erroLogin).toBe('Erro ao sincronizar dados. Tente novamente.');
+      expect(espolioGoogle.limparCache).not.toHaveBeenCalled();
       expect(authGoogle.logout).toHaveBeenCalled();
     });
 
@@ -988,9 +989,10 @@ describe('HomeComponent', () => {
       expect(auth.logout).toHaveBeenCalled();
     });
 
-    it('nao possui estado, campos ou metodos de plano, beta, importacao ou exportacao', () => {
+    it('mantem o plano apenas como indicador e nao possui recursos beta, importacao ou exportacao', () => {
 
-      for (const nome of ['plano', 'planoSub', 'proBetaModalAberto', 'abrirProBetaModal', 'onProBetaConcluido', 'clicarImportar', 'importar', 'exportar', 'fileImportInput']) {
+      expect(comp.plano).toBe('free');
+      for (const nome of ['proBetaModalAberto', 'abrirProBetaModal', 'onProBetaConcluido', 'clicarImportar', 'importar', 'exportar', 'fileImportInput']) {
         expect(Reflect.has(comp, nome)).toBe(false);
       }
     });

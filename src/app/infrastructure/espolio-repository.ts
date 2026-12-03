@@ -145,12 +145,29 @@ export class EspolioRepository {
     await this.aguardarOperacoesPendentes();
 
     const espoliosLocais = this.sanitizarRascunhosLocais(uid);
+    const idsPromovidos = new Set(
+      espoliosLocais.filter(espolio => !espolio.userId).map(espolio => espolio.id)
+    );
     const promoveuRascunhos = await this.persistirRascunhosSemUsuario(uid, espoliosLocais);
     if (promoveuRascunhos) {
       this.salvarLocal(espoliosLocais, uid);
     }
 
     const espoliosRemotos = await this.buscarEspoliosRemotos(uid);
+
+    // Uma coleção remota vazia pode significar primeira sincronização, troca de projeto
+    // Firebase ou uma gravação anterior que não chegou ao servidor. Nunca descarte a única
+    // cópia local nesse cenário: publique-a antes de tornar o remoto autoritativo.
+    if (espoliosRemotos.length === 0 && espoliosLocais.length > 0) {
+      for (const espolio of espoliosLocais) {
+        if (idsPromovidos.has(espolio.id)) continue;
+        espolio.userId = uid;
+        await this.persistirEspolioFirestore(espolio);
+      }
+      this.salvarLocal(espoliosLocais, uid);
+      return;
+    }
+
     await this.sanitizarRemotosAntesDoCache(espoliosRemotos);
     this.salvarLocal(espoliosRemotos, uid);
   }

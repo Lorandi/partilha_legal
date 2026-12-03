@@ -361,13 +361,12 @@ describe('ItcmdTabComponent - estados e avisos no template real', () => {
     expect(fixture.nativeElement.querySelector('.itcmd-blocos-tabela')).toBeNull();
   });
 
-  it('exibe aviso de estimativa e data-base mesmo sem resultado', async () => {
+  it('nao exibe o aviso informativo removido na aba', async () => {
     const fixture = await renderItcmdTab(null);
     const t = texto(fixture);
-    expect(t).toContain('Estimativa informativa de ITCMD');
-    expect(t).toContain('legislação estadual vigente');
-    expect(t).toContain('abril/2026');
-    expect(t).not.toMatch(/cálculo oficial|valor exato|valor devido definitivo/i);
+    expect(fixture.nativeElement.querySelector('.itcmd-aviso-estimativa')).toBeNull();
+    expect(t).not.toContain('Estimativa informativa de ITCMD');
+    expect(t).not.toContain('Parâmetros com data-base');
   });
 
   it('modal abre, lista 27 UFs, diferencia último valor conhecido e fecha por botão, backdrop e Escape', async () => {

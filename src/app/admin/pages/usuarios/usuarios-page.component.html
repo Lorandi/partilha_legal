@@ -1,0 +1,23 @@
+<h1>Usuários</h1>
+@if (loading()) { <p>Carregando...</p> }
+@if (erro()) { <p class="erro">{{ erro() }}</p> }
+@if (!loading() && !erro()) {
+  <div class="filtros">
+    <input [(ngModel)]="busca" placeholder="Buscar por nome, e-mail ou UID" />
+    <select [(ngModel)]="filtroPlano"><option value="todos">Todos</option><option value="free">Free</option><option value="pro">Pro</option></select>
+    <span class="count">{{ usuariosFiltrados.length }} usuário(s)</span>
+  </div>
+  <table>
+    <thead><tr><th>Nome</th><th>E-mail</th><th>UID</th><th>Plano</th><th>Último login</th><th></th></tr></thead>
+    <tbody>
+      @for (usuario of usuariosFiltrados; track usuario.uid) {
+        <tr>
+          <td>{{ usuario.nome }}</td><td>{{ usuario.email }}</td><td class="uid">{{ usuario.uid }}</td>
+          <td><span [class]="'badge badge-' + usuario.plano">{{ usuario.plano }}</span></td>
+          <td>{{ usuario.lastLoginAt ? (usuario.lastLoginAt | date:'dd/MM/yyyy HH:mm') : '—' }}</td>
+          <td><a [routerLink]="['/admin/usuarios', usuario.uid]">Editar →</a></td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}

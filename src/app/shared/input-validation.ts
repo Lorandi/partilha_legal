@@ -60,3 +60,29 @@ export function criarValidadorValorMonetario(): ValidatorFn {
     }
   };
 }
+
+export function criarValidadorNumeroNaoNegativo(): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    if (control.value === null || control.value === undefined || control.value === '') {
+      return { numeroNaoNegativo: true };
+    }
+    const numero = typeof control.value === 'number' ? control.value : Number(control.value);
+    return Number.isFinite(numero) && numero >= 0 ? null : { numeroNaoNegativo: true };
+  };
+}
+
+export function criarValidadorNumeroNaoNegativoOpcional(): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    if (control.value === null || control.value === undefined || control.value === '') return null;
+    const numero = typeof control.value === 'number' ? control.value : Number(control.value);
+    return Number.isFinite(numero) && numero >= 0 ? null : { numeroNaoNegativo: true };
+  };
+}
+
+export function criarValidadorLimiteFaixaItcmd(): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    if (control.value === null || control.value === undefined || control.value === '') return null;
+    const numero = typeof control.value === 'number' ? control.value : Number(control.value);
+    return Number.isFinite(numero) && numero > 0 ? null : { limiteFaixaInvalido: true };
+  };
+}

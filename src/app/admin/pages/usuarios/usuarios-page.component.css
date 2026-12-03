@@ -1,0 +1,12 @@
+h1 { margin: 0 0 1.5rem; font-size: 1.5rem; }
+.filtros { display: flex; gap: .75rem; margin-bottom: 1rem; align-items: center; flex-wrap: wrap; }
+.filtros input, .filtros select { padding: .5rem .75rem; border: 1px solid #cbd0dc; border-radius: 6px; }
+.count { color: #6b7280; margin-left: auto; }
+table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px #0002; }
+th, td { padding: .75rem 1rem; text-align: left; border-bottom: 1px solid #eef0f4; font-size: .9rem; }
+th { color: #374151; background: #f8fafc; }
+.badge { padding: .2rem .6rem; border-radius: 99px; font-size: .75rem; font-weight: 600; text-transform: uppercase; }
+.badge-free { background: #e5e7eb; color: #374151; } .badge-pro { background: #f3e3af; color: #6b4e00; }
+.uid { max-width: 190px; overflow-wrap: anywhere; font-family: monospace; font-size: .78rem; color: #6b7280; }
+a { color: #334a84; text-decoration: none; } .erro { color: #a61b1b; background: #fee2e2; padding: .75rem; border-radius: 6px; }
+@media (max-width: 900px) { table { display: block; overflow-x: auto; } }

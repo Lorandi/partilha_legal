@@ -5,10 +5,6 @@
     </button>
   </div>
 
-  <p class="itcmd-aviso-estimativa" role="note">
-    {{ avisoEstimativa }} Parâmetros com data-base {{ dataBaseParametros }}.
-  </p>
-
   @if (!resultado) {
     <p class="itcmd-aviso">Calcule a partilha na aba <strong>Quotas</strong> para ver o ITCMD.</p>
   } @else if (!calculoItcmd) {

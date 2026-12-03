@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, ElementRef, HostListener, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, HostListener, NgZone, OnDestroy, OnInit, Optional, ViewChild } from '@angular/core';
 import { NgFor, DatePipe } from '@angular/common';
 import { ReactiveFormsModule, FormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -7,6 +7,7 @@ import type { User } from '@angular/fire/auth';
 import type { Espolio } from '../domain/entities/espolio.types';
 import { EspolioStateService } from '../application/espolio-state.service';
 import { AuthService } from '../infrastructure/auth.service';
+import { PlanoService, Plano } from '../infrastructure/plano.service';
 import { IconActionButtonComponent } from '../shared/icon-action-button.component';
 import { TextLimitDirective } from '../shared/text-limit.directive';
 import { TipoLimiteTexto, LIMITE_CARACTERES_TEXTO, criarValidadorTexto } from '../shared/input-validation';
@@ -46,6 +47,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   sincronizacaoInicialEmAndamento = false;
   encerrandoSessao = false;
   erroSessao: string | null = null;
+  plano: Plano = 'free';
   private sincronizacaoInicialFalhou = false;
 
   // Disclaimer legal
@@ -66,6 +68,7 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   espolios: Espolio[] = [];
   private authSub?: Subscription;
+  private planoSub?: Subscription;
   private recuperandoPerfilPendente = false;
   private uidsComGarantiaEmAndamento = new Set<string>();
 
@@ -88,10 +91,15 @@ export class HomeComponent implements OnInit, OnDestroy {
     private authService: AuthService,
     private router: Router,
     private cdr: ChangeDetectorRef,
-    private ngZone: NgZone
+    private ngZone: NgZone,
+    @Optional() private planoService: PlanoService | null = null
   ) {}
 
   ngOnInit(): void {
+    this.planoSub = this.planoService?.plano$.subscribe(plano => {
+      this.plano = plano;
+      this.cdr.detectChanges();
+    });
     this.form = this.fb.group({
       nomeCalculo:  ['', [Validators.required, criarValidadorTexto(TipoLimiteTexto.TEXTO_CURTO)]],
       nomeFalecido: ['', [Validators.required, criarValidadorTexto(TipoLimiteTexto.TEXTO_CURTO)]],
@@ -143,7 +151,6 @@ export class HomeComponent implements OnInit, OnDestroy {
               this.loginGoogleEmAndamento = false;
               this.sincronizacaoInicialEmAndamento = false;
               this.erroLogin = 'Erro ao sincronizar dados. Tente novamente.';
-              this.espolioService.limparCache();
               this.cdr.detectChanges();
             });
             await this.authService.logout();
@@ -180,6 +187,7 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.authSub?.unsubscribe();
+    this.planoSub?.unsubscribe();
   }
 
   // ── Auth ──────────────────────────────────────────────────────────────────────

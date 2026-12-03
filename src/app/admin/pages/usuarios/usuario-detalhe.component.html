@@ -1,0 +1,17 @@
+<a routerLink="/admin/usuarios" class="voltar">← Voltar</a>
+@if (loading()) { <p>Carregando...</p> }
+@else if (erro() && !usuario()) { <p class="erro">{{ erro() }}</p> }
+@else if (!usuario()) { <p>Usuário não encontrado.</p> }
+@else {
+  <h1>{{ usuario()!.nome || 'Usuário' }}</h1>
+  <p class="email">{{ usuario()!.email }}</p>
+  @if (erro()) { <p class="erro">{{ erro() }}</p> }
+  <div class="card">
+    <div><strong>UID:</strong> <span class="uid">{{ usuario()!.uid }}</span></div>
+    <div><strong>Plano:</strong> <span [class]="'badge badge-' + usuario()!.plano">{{ usuario()!.plano }}</span></div>
+    <p class="nota">O plano é apenas demonstrativo e não limita funcionalidades.</p>
+    <button (click)="togglePlano()" [disabled]="salvando()">
+      {{ salvando() ? 'Salvando...' : (usuario()!.plano === 'pro' ? 'Alterar para Free' : 'Alterar para Pro') }}
+    </button>
+  </div>
+}

@@ -1,0 +1,6 @@
+.voltar { color: #334a84; text-decoration: none; } h1 { margin: 1.5rem 0 .25rem; } .email { color: #6b7280; }
+.card { max-width: 620px; background: #fff; border-radius: 8px; padding: 1.5rem; display: grid; gap: .8rem; box-shadow: 0 1px 3px #0002; }
+.uid { font-family: monospace; overflow-wrap: anywhere; } .badge { padding: .2rem .6rem; border-radius: 99px; font-size: .75rem; font-weight: 600; text-transform: uppercase; }
+.badge-free { background: #e5e7eb; } .badge-pro { background: #f3e3af; color: #6b4e00; } .nota { color: #6b7280; font-size: .9rem; margin: 0; }
+button { width: fit-content; padding: .55rem 1rem; border: 0; border-radius: 6px; background: #27385f; color: #fff; cursor: pointer; } button:disabled { opacity: .55; }
+.erro { color: #a61b1b; }

@@ -14,6 +14,7 @@ export const UFS_OBRIGATORIAS = [
 
 const UFS_SET = new Set<string>(UFS_OBRIGATORIAS);
 const PREFIXO = '[ItcmdParametros]';
+const CACHE_KEY = 'itcmd_parametros_cache_v1';
 
 /** Valida o conjunto completo de parâmetros; lança Error claro em qualquer violação. */
 export function validarConjuntoItcmd(documentos: Readonly<Record<string, ItcmdParametroFirestore>>): void {
@@ -40,7 +41,7 @@ export function validarConjuntoItcmd(documentos: Readonly<Record<string, ItcmdPa
   }
 }
 
-/** Parâmetros de ITCMD servidos exclusivamente a partir do conjunto versionado no bundle. */
+/** Parâmetros de ITCMD com base versionada e atualização remota pelo painel administrativo. */
 @Injectable({ providedIn: 'root' })
 export class ItcmdParametrosRepository implements ItcmdParametrosPort {
 
@@ -49,11 +50,19 @@ export class ItcmdParametrosRepository implements ItcmdParametrosPort {
   private documentos = new Map<string, ItcmdParametroFirestore>();
 
   constructor() {
-    validarConjuntoItcmd(ITCMD_PARAMETROS_VERSIONADOS);
-    for (const [uf, doc] of Object.entries<ItcmdParametroFirestore>(ITCMD_PARAMETROS_VERSIONADOS)) {
-      this.documentos.set(uf, doc);
-      this.cache.set(uf, this.mapearRegra(doc));
-    }
+    this.aplicarRegistro(ITCMD_PARAMETROS_VERSIONADOS);
+    const cacheLocal = this.lerCacheLocal();
+    if (cacheLocal) this.aplicarDocumentos(cacheLocal);
+  }
+
+  sincronizarCache(documentos: Map<string, ItcmdParametroFirestore>): void {
+    this.validarMapa(documentos);
+    this.aplicarDocumentos(documentos);
+    this.salvarCacheLocal(documentos);
+  }
+
+  listarDocumentos(): ItcmdParametroFirestore[] {
+    return [...this.documentos.values()].map(documento => structuredClone(documento));
   }
 
   estaCarregado(): boolean {
@@ -84,6 +93,45 @@ export class ItcmdParametrosRepository implements ItcmdParametrosPort {
         };
       });
     return this.cacheResumo;
+  }
+
+  private aplicarRegistro(documentos: Readonly<Record<string, ItcmdParametroFirestore>>): void {
+    validarConjuntoItcmd(documentos);
+    this.aplicarDocumentos(new Map(Object.entries(documentos)));
+  }
+
+  private aplicarDocumentos(documentos: Map<string, ItcmdParametroFirestore>): void {
+    this.cache.clear();
+    this.cacheResumo = null;
+    this.documentos.clear();
+    for (const [uf, documento] of documentos) {
+      this.documentos.set(uf, documento);
+      this.cache.set(uf, this.mapearRegra(documento));
+    }
+  }
+
+  private validarMapa(documentos: Map<string, ItcmdParametroFirestore>): void {
+    validarConjuntoItcmd(Object.fromEntries(documentos));
+  }
+
+  private lerCacheLocal(): Map<string, ItcmdParametroFirestore> | null {
+    try {
+      const bruto = localStorage.getItem(CACHE_KEY);
+      if (!bruto) return null;
+      const mapa = new Map(Object.entries(JSON.parse(bruto) as Record<string, ItcmdParametroFirestore>));
+      this.validarMapa(mapa);
+      return mapa;
+    } catch {
+      return null;
+    }
+  }
+
+  private salvarCacheLocal(documentos: Map<string, ItcmdParametroFirestore>): void {
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify(Object.fromEntries(documentos)));
+    } catch {
+      // Falha de armazenamento local não impede o uso da configuração em memória.
+    }
   }
 
   private mapearRegra(doc: ItcmdParametroFirestore): RegraITCMD {

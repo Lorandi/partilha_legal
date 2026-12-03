@@ -1,0 +1,16 @@
+.cabecalho { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+h1 { margin: 0; font-size: 1.5rem; } .cabecalho p { margin: .25rem 0 0; color: #667085; }
+.grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1rem; }
+.card { background: #fff; border: 1px solid #dfe2e8; border-radius: 8px; padding: 1rem; box-shadow: 0 1px 2px #0001; }
+.card-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .8rem; }
+.card-header strong { font-size: 1.1rem; color: #24345d; }
+label { display: flex; flex-direction: column; gap: .25rem; color: #4b5563; font-size: .82rem; margin-bottom: .55rem; }
+input, select, textarea { box-sizing: border-box; width: 100%; padding: .45rem .55rem; border: 1px solid #c9ced8; border-radius: 5px; background: #fff; }
+.faixas { padding: .75rem; background: #f7f8fb; border-radius: 6px; margin-bottom: .75rem; } .legenda { display: block; font-weight: 600; margin-bottom: .5rem; }
+.faixa { display: grid; grid-template-columns: 1fr 1fr 32px; gap: .5rem; align-items: end; } .remover { height: 34px; margin-bottom: .55rem; border: 0; border-radius: 4px; background: #fee2e2; color: #991b1b; cursor: pointer; }
+.check { flex-direction: row; align-items: center; } .check input { width: auto; } .indexador { border-left: 3px solid #d6b45f; padding: .75rem; background: #fbfaf6; }
+.salvar { padding: .6rem 1rem; border: 0; border-radius: 6px; background: #27385f; color: #fff; cursor: pointer; } .salvar:disabled { opacity: .5; cursor: not-allowed; }
+.secundario { padding: .45rem .75rem; border: 1px solid #8790a1; border-radius: 5px; background: #fff; cursor: pointer; }
+.sucesso { color: #166534; background: #dcfce7; padding: .7rem; border-radius: 6px; } .erro { color: #991b1b; background: #fee2e2; padding: .7rem; border-radius: 6px; }
+footer { display: flex; justify-content: flex-end; margin-top: 1rem; }
+@media (max-width: 620px) { .cabecalho { align-items: flex-start; flex-direction: column; } .grade { grid-template-columns: 1fr; } .faixa { grid-template-columns: 1fr; } .remover { width: 40px; } }

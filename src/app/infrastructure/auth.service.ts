@@ -37,7 +37,7 @@ export class AuthService {
   salvarPerfilUsuario(uid: string, nome: string, email: string): Promise<void> {
     const ref = this.firestoreAdapter.doc(this.firestore, 'users', uid);
     const lastLoginAt = new Date().toISOString();
-    return this.firestoreAdapter.setDoc(ref, { uid, nome, email, lastLoginAt }, { merge: true });
+    return this.firestoreAdapter.setDoc(ref, { uid, nome, email, plano: 'free', lastLoginAt }, { merge: true });
   }
 
   async perfilUsuarioExiste(uid: string): Promise<boolean> {
@@ -53,15 +53,19 @@ export class AuthService {
     const lastLoginAt = new Date().toISOString();
 
     if (!snap.exists()) {
-      await this.firestoreAdapter.setDoc(ref, { uid, nome, email, lastLoginAt });
+      await this.firestoreAdapter.setDoc(ref, { uid, nome, email, plano: 'free', lastLoginAt });
       return;
     }
 
     const dados = snap.data() as Record<string, unknown>;
-    const precisaCompletarPerfil = !dados['uid'] || !dados['nome'] || !dados['email'];
+    const precisaCompletarPerfil = !dados['uid'] || !dados['nome'] || !dados['email'] || !dados['plano'];
 
     if (precisaCompletarPerfil) {
-      await this.firestoreAdapter.setDoc(ref, { uid, nome, email, lastLoginAt }, { merge: true });
+      await this.firestoreAdapter.setDoc(
+        ref,
+        { uid, nome, email, plano: dados['plano'] === 'pro' ? 'pro' : 'free', lastLoginAt },
+        { merge: true }
+      );
     } else {
       await this.firestoreAdapter.setDoc(ref, { lastLoginAt }, { merge: true });
     }

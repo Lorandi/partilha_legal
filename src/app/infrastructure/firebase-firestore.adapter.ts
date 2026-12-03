@@ -1,8 +1,8 @@
 import { Injectable } from '@angular/core';
-import { doc, getDoc, setDoc, collection, getDocs } from '@angular/fire/firestore';
+import { doc, getDoc, onSnapshot, setDoc, collection, getDocs, writeBatch } from '@angular/fire/firestore';
 import type {
-  DocumentData, DocumentReference,
-  Firestore, SetOptions,
+  DocumentData, DocumentReference, DocumentSnapshot,
+  Firestore, SetOptions, Unsubscribe,
   CollectionReference, QuerySnapshot, Query
 } from '@angular/fire/firestore';
 
@@ -14,6 +14,14 @@ export class FirebaseFirestoreAdapter {
 
   getDoc<T = DocumentData>(ref: DocumentReference<T>) {
     return getDoc(ref);
+  }
+
+  onSnapshot<T = DocumentData>(
+    ref: DocumentReference<T>,
+    next: (snapshot: { data(): Record<string, unknown> | undefined }) => void,
+    error?: () => void
+  ): Unsubscribe {
+    return onSnapshot(ref, next as (snapshot: DocumentSnapshot<T>) => void, error);
   }
 
   setDoc<T extends DocumentData>(ref: DocumentReference<T>, data: T): Promise<void>;
@@ -32,5 +40,14 @@ export class FirebaseFirestoreAdapter {
 
   getDocs(ref: CollectionReference | Query): Promise<QuerySnapshot> {
     return getDocs(ref);
+  }
+
+  async executarBatchSet(
+    firestore: Firestore,
+    operacoes: Array<{ ref: DocumentReference; data: DocumentData }>
+  ): Promise<void> {
+    const batch = writeBatch(firestore);
+    for (const operacao of operacoes) batch.set(operacao.ref, operacao.data);
+    await batch.commit();
   }
 }

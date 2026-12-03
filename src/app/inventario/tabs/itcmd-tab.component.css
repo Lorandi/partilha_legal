@@ -414,14 +414,3 @@
     width: auto;
   }
 }
-
-.itcmd-aviso-estimativa {
-  margin: 0 0 16px;
-  padding: 10px 14px;
-  font-size: 0.8rem;
-  line-height: 1.45;
-  color: #92400e;
-  background: #fffbeb;
-  border: 1px solid #fcd34d;
-  border-radius: 8px;
-}

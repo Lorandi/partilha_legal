@@ -1,0 +1,7 @@
+.admin-layout { display: flex; min-height: 100vh; font-family: inherit; }
+.admin-sidenav { width: 210px; background: #1a1f36; color: #fff; display: flex; flex-direction: column; padding: 1.5rem 1rem; gap: .5rem; flex-shrink: 0; }
+.admin-title { font-size: 1.1rem; margin: 0 0 1rem; color: #d6b45f; }
+.admin-sidenav a { color: #d7dbe7; text-decoration: none; padding: .6rem .75rem; border-radius: 6px; }
+.admin-sidenav a:hover, .admin-sidenav a.active { background: #303855; color: #fff; }
+.admin-content { flex: 1; overflow-x: auto; padding: 2rem; background: #f7f4ed; }
+@media (max-width: 720px) { .admin-layout { display: block; } .admin-sidenav { width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; } .admin-title { width: 100%; margin-bottom: .25rem; } .admin-content { padding: 1rem; } }

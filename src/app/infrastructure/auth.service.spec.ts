@@ -8,7 +8,7 @@ import { AuthService } from './auth.service';
 import { FirebaseAuthAdapter } from './firebase-auth.adapter';
 import { FirebaseFirestoreAdapter } from './firebase-firestore.adapter';
 
-const CAMPOS_PROIBIDOS = ['plano', 'betaProAcceptedAt', 'betaProUnlockedAt', 'betaProUnlockExpiresAt'];
+const CAMPOS_PROIBIDOS = ['betaProAcceptedAt', 'betaProUnlockedAt', 'betaProUnlockExpiresAt'];
 
 function expectSemCamposComerciais(dados: Record<string, unknown>): void {
   for (const campo of CAMPOS_PROIBIDOS) {
@@ -126,7 +126,7 @@ describe('AuthService', () => {
     expect(authAdapter.signOut).toHaveBeenCalledWith(auth);
   });
 
-  it('salvarPerfilUsuario chama setDoc com uid, nome, email e lastLoginAt usando merge', async () => {
+  it('salvarPerfilUsuario cria o perfil Free com uid, nome, email e lastLoginAt usando merge', async () => {
     const ref = {};
     firestoreAdapter.doc.mockReturnValue(ref);
     firestoreAdapter.setDoc.mockResolvedValue(undefined);
@@ -138,7 +138,8 @@ describe('AuthService', () => {
     const [refUsado, dados, opcoes] = firestoreAdapter.setDoc.mock.calls[0] as [unknown, Record<string, unknown>, unknown];
     expect(refUsado).toBe(ref);
     expect(opcoes).toEqual({ merge: true });
-    expect(Object.keys(dados).sort()).toEqual(['email', 'lastLoginAt', 'nome', 'uid']);
+    expect(Object.keys(dados).sort()).toEqual(['email', 'lastLoginAt', 'nome', 'plano', 'uid']);
+    expect(dados['plano']).toBe('free');
     expect(dados['uid']).toBe('uid1');
     expect(dados['nome']).toBe('Ana');
     expect(dados['email']).toBe('ana@example.com');
@@ -180,7 +181,8 @@ describe('AuthService', () => {
     expect(dados['nome']).toBe('Ana');
     expect(dados['email']).toBe('ana@example.com');
     expect(dados['lastLoginAt']).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/);
-    expect(Object.keys(dados).sort()).toEqual(['email', 'lastLoginAt', 'nome', 'uid']);
+    expect(Object.keys(dados).sort()).toEqual(['email', 'lastLoginAt', 'nome', 'plano', 'uid']);
+    expect(dados['plano']).toBe('free');
     expectSemCamposComerciais(dados);
   });
 
@@ -200,7 +202,8 @@ describe('AuthService', () => {
     expect(dados['nome']).toBe('Ana');
     expect(dados['email']).toBe('ana@example.com');
     expect(dados['lastLoginAt']).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/);
-    expect(Object.keys(dados).sort()).toEqual(['email', 'lastLoginAt', 'nome', 'uid']);
+    expect(Object.keys(dados).sort()).toEqual(['email', 'lastLoginAt', 'nome', 'plano', 'uid']);
+    expect(dados['plano']).toBe('free');
     expect(dados['campoDesconhecido']).toBeUndefined();
     expectSemCamposComerciais(dados);
   });
@@ -210,7 +213,7 @@ describe('AuthService', () => {
     firestoreAdapter.doc.mockReturnValue(ref);
     firestoreAdapter.getDoc.mockResolvedValue({
       exists: () => true,
-      data: () => ({ uid: 'uid1', nome: 'Ana', email: 'ana@example.com', campoDesconhecido: 'x' })
+      data: () => ({ uid: 'uid1', nome: 'Ana', email: 'ana@example.com', plano: 'free', campoDesconhecido: 'x' })
     });
     firestoreAdapter.setDoc.mockResolvedValue(undefined);
 

@@ -130,6 +130,17 @@ describe('EspolioRepository', () => {
     expect(JSON.parse(localStorage.getItem('partilha_legal_espolios_v1:user-1') ?? '[]')).toEqual([remoto]);
   });
 
+  it('preserva e publica inventario local quando o Firestore retorna uma lista vazia', async () => {
+    const local = criarEspolio({ id: 'local-1', userId: 'user-1' });
+    localStorage.setItem('partilha_legal_espolios_v1:user-1', JSON.stringify([local]));
+    getDocs.mockResolvedValue({ docs: [] });
+
+    await repository.sincronizar('user-1');
+
+    expect(setDoc).toHaveBeenCalledWith('doc:local-1', expect.objectContaining({ id: 'local-1', userId: 'user-1' }));
+    expect(JSON.parse(localStorage.getItem('partilha_legal_espolios_v1:user-1') ?? '[]')).toEqual([local]);
+  });
+
   it('sanitiza apenas testamento no rascunho local e preserva reembolsos historicos', async () => {
     const rascunhoLocal = criarEspolio({
       userId: undefined,

@@ -1,0 +1,51 @@
+@if (loading()) { <p class="mensagem">Carregando parâmetros de ITCMD...</p> }
+@else if (erroCarregar()) { <p class="erro">{{ erroCarregar() }}</p> }
+@else {
+  <header class="cabecalho">
+    <div><h1>Parâmetros de ITCMD</h1><p>Edite as regras estaduais usadas pelo simulador.</p></div>
+    <button type="button" class="salvar" [disabled]="form.invalid || salvando()" (click)="salvar()">{{ salvando() ? 'Salvando...' : 'Salvar alterações' }}</button>
+  </header>
+  @if (sucesso()) { <p class="sucesso">Parâmetros salvos e aplicados.</p> }
+  @if (erroSalvar()) { <p class="erro">{{ erroSalvar() }}</p> }
+  <form [formGroup]="form">
+    <div formArrayName="parametros" class="grade">
+      @for (ctrl of parametrosArray.controls; track ctrl.getRawValue().uf; let paramIndex = $index) {
+        <section class="card" [formGroupName]="$index">
+          <div class="card-header">
+            <strong>{{ ctrl.getRawValue().uf }}</strong>
+            <select formControlName="tipo" (change)="onTipoChange($index)">
+              <option value="flat">Alíquota única</option><option value="progressivo gradual">Progressivo gradual</option><option value="progressivo simples">Progressivo simples</option>
+            </select>
+          </div>
+          @if (tipoGrupo($index) === 'flat') {
+            <label>Alíquota (%)<input type="number" formControlName="aliquotaFlat" min="0" step="0.01" /></label>
+          } @else {
+            <div formArrayName="faixas" class="faixas">
+              <span class="legenda">Faixas</span>
+              @for (faixa of faixasArray(paramIndex).controls; track $index) {
+                <div class="faixa" [formGroupName]="$index">
+                  <label>Limite (R$)<input type="number" formControlName="limite" min="0" placeholder="Sem limite" /></label>
+                  <label>Alíquota (%)<input type="number" formControlName="aliquota" min="0" step="0.01" /></label>
+                  <button type="button" class="remover" (click)="removerFaixa(paramIndex, $index)" aria-label="Remover faixa">−</button>
+                </div>
+              }
+              <button type="button" class="secundario" (click)="adicionarFaixa($index)">+ Adicionar faixa</button>
+            </div>
+          }
+          <label class="check"><input type="checkbox" [checked]="temIndexador($index)" (change)="toggleIndexador($index)" /> Possui indexador</label>
+          @if (temIndexador($index)) {
+            <div class="indexador">
+              <label>Nome<input type="text" formControlName="indexadorNome" /></label>
+              <label>Valor<input type="number" formControlName="indexadorValor" min="0" step="0.0001" /></label>
+              <label>Vigência<input type="text" formControlName="indexadorVigencia" /></label>
+              <label>Status<select formControlName="indexadorStatus"><option value="oficial">Oficial</option><option value="ultimo-conhecido">Último conhecido</option></select></label>
+              <label>Fonte<input type="text" formControlName="indexadorFonte" /></label>
+              <label>Observação<textarea formControlName="indexadorObservacao" rows="2"></textarea></label>
+            </div>
+          }
+        </section>
+      }
+    </div>
+  </form>
+  <footer><button type="button" class="salvar" [disabled]="form.invalid || salvando()" (click)="salvar()">{{ salvando() ? 'Salvando...' : 'Salvar alterações' }}</button></footer>
+}

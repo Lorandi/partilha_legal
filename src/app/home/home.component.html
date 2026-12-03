@@ -94,7 +94,7 @@
 
     <!-- ── Usuário logado ── -->
     <div class="usuario-bar">
-      <span class="usuario-email">{{ usuario.email }}</span>
+      <span class="usuario-identidade"><span class="usuario-email">{{ usuario.email }}</span><span [class]="'plano-badge plano-' + plano">{{ plano }}</span></span>
       <button class="btn-logout" (click)="logout()" [disabled]="encerrandoSessao">Sair</button>
     </div>
 
