@@ -2,132 +2,107 @@
 
 Aplicação web para organizar informações de inventário e apoiar a simulação de partilha sucessória.
 
+**Aplicação publicada:** [https://lorandi.github.io/partilha_legal/](https://lorandi.github.io/partilha_legal/)
+
+## Sobre o projeto
+
+Este software foi desenvolvido como parte do Trabalho de Conclusão do Curso de Tecnologia em Sistemas para Internet do **Instituto Federal de Educação, Ciência e Tecnologia do Rio Grande do Sul (IFRS) — Campus Porto Alegre**.
+
+- **Título do TCC:** *Partilha Legal: uma aplicação web de apoio à estruturação e à simulação da partilha de bens no direito sucessório brasileiro*
+- **Autor:** Rodrigo Pedroso Lorandi
+- **Orientadora:** Márcia Hafele Islabão Franco
+
+O projeto possui finalidade **acadêmica, pedagógica e experimental**. Ele não substitui orientação jurídica, fiscal ou documental de profissional habilitado. Os resultados são simulações e dependem dos dados informados e das regras contempladas pela aplicação.
+
 ## Funcionalidades
 
-- página pública de apresentação na rota `/`, com acesso a `/entrar`; usuários autenticados são encaminhados ao inventário;
 - autenticação com Google ou e-mail e senha;
-- recuperação de senha;
-- criação, edição e exclusão de inventários;
-- cadastro dos dados do falecido, cônjuge ou companheiro e regime de bens;
-- cadastro de herdeiros e vínculos de representação;
-- cadastro de bens, dívidas e colações;
-- registro de disposições testamentárias;
-- apuração de quotas, com a meação separada da herança;
-- sugestão editável e divisão manual de bens;
-- estimativa de ITCMD por herdeiro, a partir de parâmetros versionados no código;
-- relatório configurável gerado pela impressão do navegador;
-- persistência dos dados por usuário no Cloud Firestore.
+- inventários separados por usuário;
+- cadastro de herdeiros, bens, dívidas, colações e disposições testamentárias;
+- cálculo de quotas, com separação entre meação e herança;
+- sugestão automática e divisão manual de bens;
+- estimativa de ITCMD para as 27 unidades federativas;
+- relatório configurável para impressão ou geração de PDF;
+- área administrativa para usuários, planos demonstrativos e parâmetros de ITCMD.
+
+As identificações **Free** e **Pro** são demonstrativas e não bloqueiam funcionalidades.
 
 ## Tecnologias
 
-- Angular com componentes standalone;
-- TypeScript;
+- Angular e TypeScript;
 - AngularFire;
 - Firebase Authentication;
 - Cloud Firestore;
 - Vitest.
 
-## Pré-requisitos
+## Como executar localmente
 
-- Node.js;
+### Pré-requisitos
+
+- Node.js 22;
 - npm;
-- um projeto Firebase com Authentication e Cloud Firestore habilitados.
+- um projeto no Firebase.
 
-## Instalação
-
-Clone o repositório e instale as dependências:
+### 1. Clone o projeto e instale as dependências
 
 ```bash
+git clone https://github.com/Lorandi/partilha_legal.git
+cd partilha_legal
 npm ci
 ```
 
-## Configuração do Firebase
+### 2. Configure o Firebase
 
-O repositório contém somente arquivos de exemplo, sem credenciais ativas.
+Copie os arquivos de exemplo:
 
-1. Copie `src/environments/environment.example.ts` para `src/environments/environment.ts`.
-2. Copie `src/environments/environment.prod.example.ts` para `src/environments/environment.prod.ts`.
-3. Preencha a propriedade `firebase` dos dois arquivos com a configuração do seu projeto Firebase.
-4. No Firebase Authentication, habilite os provedores Google e E-mail/senha.
-5. Crie o banco Cloud Firestore e aplique as regras disponíveis em `firestore.rules`.
-6. Adicione o domínio da aplicação à lista de domínios autorizados do Firebase Authentication quando necessário.
+```text
+src/environments/environment.example.ts      → src/environments/environment.ts
+src/environments/environment.prod.example.ts → src/environments/environment.prod.ts
+```
 
-Os arquivos `environment.ts` e `environment.prod.ts` são ignorados pelo Git. Não envie configurações privadas ou credenciais ao repositório.
+Preencha a propriedade `firebase` dos dois arquivos com a configuração do seu aplicativo Web no Firebase.
 
-## Execução local
+No console do Firebase:
 
-Inicie o servidor de desenvolvimento:
+1. habilite os provedores **Google** e **E-mail/senha** em Authentication;
+2. crie um banco Cloud Firestore;
+3. publique as regras do arquivo `firestore.rules`;
+4. confirme que `localhost` está entre os domínios autorizados do Authentication.
+
+A configuração pública do SDK Web do Firebase identifica o projeto, mas não concede acesso irrestrito ao banco. A proteção dos dados depende principalmente das regras do Firestore e da configuração correta dos serviços.
+
+### 3. Inicie a aplicação
 
 ```bash
 npm start
 ```
 
-A aplicação será disponibilizada no endereço informado pelo Angular CLI, normalmente `http://localhost:4200`.
+Acesse [http://localhost:4200](http://localhost:4200).
 
-## Testes
+## Acesso administrativo opcional
 
-Execute a suíte de testes:
+Para liberar a área administrativa, crie manualmente no Firestore um documento na coleção `admins`, usando o UID do usuário autenticado como identificador do documento. Depois, acesse a rota `/admin`.
+
+Os parâmetros iniciais de ITCMD permanecem disponíveis no código como referência local. Ao salvar pela primeira vez em `/admin/itcmd`, eles são gravados na coleção `itcmd_parametros` do Firestore.
+
+## Testes e build
 
 ```bash
 npm test
-```
-
-Para executar com cobertura:
-
-```bash
-npm run test:coverage
-```
-
-O projeto também possui uma verificação para casts TypeScript inseguros:
-
-```bash
-npm run check:unsafe-casts
-```
-
-## Build de produção
-
-Gere o build otimizado:
-
-```bash
 npm run build
 ```
 
-O comando de build executa previamente a verificação de casts inseguros.
+Também estão disponíveis:
+
+```bash
+npm run test:coverage
+npm run check:unsafe-casts
+```
 
 ## Publicação no GitHub Pages
 
-A publicação usa GitHub Pages de projeto, com base `/partilha_legal/`, por meio do workflow `.github/workflows/deploy.yml`. Os valores ativos do Firebase **não** são versionados: o workflow os gera durante a execução a partir de GitHub Secrets (`scripts/generate-environments.mjs`) e os descarta junto com o ambiente de build.
+O workflow `.github/workflows/deploy.yml` executa os testes, gera o build e publica a aplicação no GitHub Pages. Para utilizá-lo em outro repositório, cadastre os valores do Firebase nos GitHub Actions Secrets esperados pelo workflow e autorize o domínio do GitHub Pages no Firebase Authentication.
 
-Checklist para quem publica:
+## Aviso
 
-1. Em **Settings > Pages**, selecione **GitHub Actions** como fonte.
-2. Em **Settings > Secrets and variables > Actions**, cadastre os secrets obrigatórios: `PL_FIREBASE_API_KEY`, `PL_FIREBASE_AUTH_DOMAIN`, `PL_FIREBASE_PROJECT_ID`, `PL_FIREBASE_STORAGE_BUCKET`, `PL_FIREBASE_MESSAGING_SENDER_ID` e `PL_FIREBASE_APP_ID`. Cadastre `PL_FIREBASE_MEASUREMENT_ID` somente se for usado.
-3. No Firebase Authentication, adicione `lorandi.github.io` aos domínios autorizados e confirme que os provedores Google e E-mail/senha estão habilitados.
-4. Aplique `firestore.rules` ao projeto Firebase correto, por processo controlado por você. Não torne as regras públicas.
-5. Depois de revisar e commitar, faça push para `main` e acompanhe o workflow na aba Actions (também é possível acioná-lo manualmente).
-6. Valide a URL `https://lorandi.github.io/partilha_legal/`.
-
-Para validar a geração dos ambientes localmente:
-
-```bash
-npm run test:environments
-```
-
-O arquivo `public/404.html` encaminha links diretos (por exemplo, `/partilha_legal/entrar`) para a aplicação, que restaura a rota ao carregar.
-
-## Estrutura principal
-
-```text
-src/app/
-├── application/     # Estado e casos de uso da aplicação
-├── domain/          # Entidades e regras de negócio
-├── home/            # Autenticação e lista de inventários
-├── landing/         # Apresentação pública
-├── infrastructure/  # Firebase e persistência
-├── inventario/      # Formulários e fluxo do inventário
-└── shared/          # Componentes, diretivas e validações compartilhadas
-```
-
-## Limites de uso
-
-O Partilha Legal é uma ferramenta de apoio à organização e à simulação patrimonial. Seus resultados dependem dos dados informados e devem ser conferidos por profissional habilitado. A aplicação não substitui análise jurídica, fiscal ou documental do caso concreto.
+O Partilha Legal é um recurso educacional de apoio à organização e à simulação patrimonial. A legislação aplicável e os dados do caso concreto devem ser conferidos antes de qualquer uso prático.
